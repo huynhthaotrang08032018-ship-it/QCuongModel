@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dãy A1 và sân H1 · Đại học Đồng Tháp</title>
+<link rel="stylesheet" href="../css/be-vietnam-pro.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f3e9;color:#193831;font:15px/1.55 "Be Vietnam Pro",sans-serif}
+main{width:min(1300px,94vw);margin:auto;padding:22px 0}
+header,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;margin:12px 0 24px}
+h1{font-size:clamp(24px,3.4vw,42px);line-height:1.25;margin:2px 0;letter-spacing:-.05em}
+strong{font-size:12px;color:#527266;text-transform:uppercase;letter-spacing:.15em}
+a,button{font:inherit;font-size:14px;text-decoration:none;font-weight:600;color:inherit;cursor:pointer;border:1px solid #bccac2;border-radius:10px;padding:9px 15px;background:none;white-space:nowrap}
+header nav a:last-child,button[aria-pressed=true]{background:#164637;border-color:#164637;color:white}
+button:hover,a:hover{border-color:#164637}
+#tabs{gap:7px;flex-wrap:nowrap;overflow-x:auto;padding:3px 0 11px}
+:focus-visible{outline:3px solid #e68a38;outline-offset:2px}
+figure{--split:40%;background:#152621;position:relative;border-radius:13px;overflow:hidden;width:100%;margin:4px auto 12px;aspect-ratio:16/9;box-shadow:0 10px 38px #10201714}
+img{position:absolute;inset:0;height:100%;width:100%;object-fit:cover}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figure input{margin:0;width:100%;height:100%;position:absolute;inset:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:3px solid #e68a38}
+#divider{position:absolute;left:var(--split);height:100%;border-left:3px solid #fff;filter:drop-shadow(0 1px 4px #12262088)}
+#divider:before{content:'‹  ›';background:white;position:absolute;top:50%;left:-1px;transform:translate(-50%,-50%);border-radius:50%;width:40px;height:40px;line-height:37px;text-align:center;font-weight:800;font-size:22px}
+figure span{position:absolute;top:13px;left:12px;padding:6px 12px;border-radius:7px;background:#14231ee3;color:white;font-size:13px;font-weight:600}
+figure span:last-of-type{left:auto;right:12px;background:#f8f3de;color:#12342e}
+footer{justify-content:space-between;padding:2px}
+#caption{max-width:74ch}
+footer a{background:white;font-weight:500}
+@media(max-width:600px){main{padding:9px 0}header{margin-bottom:14px}a,button{padding:8px 11px;font-size:13px}figure span{font-size:11px;padding:4px 7px;top:7px}#divider:before{width:32px;height:32px;line-height:29px}footer{font-size:14px}}
+main{max-width:1060px}header nav[hidden]{display:none}header{margin:4px 0 16px}figure,footer{max-width:min(100%,max(620px,calc((100dvh - 310px)*1.23)));margin-inline:auto}footer{gap:8px;flex-wrap:nowrap}#caption{font-size:14px} @media(max-width:650px){footer{flex-wrap:wrap}header nav{gap:6px}header nav a{font-size:12px}#tabs{gap:5px}}#tabs{flex-wrap:wrap}
+#guide{color:#527266;font-size:14px;margin:1px 0 12px}
+footer a{white-space:nowrap}#compare[hidden]{display:none}figure img{object-fit:contain}#caption{max-width:80ch}
+figure{isolation:isolate}figure span{bottom:10px;top:auto}#divider{pointer-events:none}
+@media(max-width:700px){#tabs{gap:5px}#tabs button{font-size:12px;padding:7px 9px}#guide{font-size:12px}#caption{font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><strong>Đại học Đồng Tháp · DThU 3D</strong><h1>Dãy A1 và sân H1</h1></div>
+<nav><a id="game" href="../?view=daya1">Mở góc này trong game</a></nav>
+</header>
+<nav id="tabs" aria-label="Chọn vị trí"></nav>
+<p id="guide">Kéo vạch trắng để so sánh bản trước ở bên trái với bản mới ở bên phải.</p>
+<figure id="scene">
+<img id="photo" src="school.jpg" alt="Dãy A1 và sân H1 bản mới">
+<div id="compare">
+<img id="old" src="school-cu.jpg" alt="Dãy A1 và sân H1 bản trước">
+<span id="before">Bản trước</span><span id="after">Bản mới</span>
+<div id="divider"></div>
+<input id="split" type="range" min="0" max="100" value="50" aria-label="Phần ảnh của bản trước">
+</div>
+</figure>
+<footer><div id="caption" aria-live="polite"></div><a id="full" href="school.jpg">Mở ảnh game</a></footer>
+</main>
+<script>
+const photos=[["Dãy A1", "school", "daya1", "Các hành lang mở, lan can ốp gạch trắng, băng rôn xanh và khối kính ở giữa. Chữ nổi trên mái chạy về phía tháp kính tròn.", 16, 9, true], ["Đường trước A1", "trees", "loia1", "Nhìn dọc hàng cây, dưới mái lưới xanh. Phía đối diện có mảng tường xanh nhạt, dải lan can trắng và các trụ gạch đỏ.", 16, 9, true], ["Cổng chào", "gate26", "congchao", "Vòm chào tân sinh viên năm 2026 nằm giữa khu H1 và đầu hồi A1 có tranh môi trường. Bên trái là cụm chữ và biểu tượng sen hồng.", 16, 9, true], ["Sảnh H1", "h1a", "sanhh1", "Phía H1 hướng ra vườn có các cặp cửa sổ, dải lam ngang và mái đón kính xanh. Văn phòng tư vấn sinh viên nằm bên phải sảnh.", 16, 9, true], ["Hồ sen", "lot3", "hosen", "Từ mép hồ nhìn qua hòn non bộ về sảnh H1. Viền đá nhô ra trên thành hồ ốp xanh.", 16, 9, true], ["Vườn hạc", "hacs", "vuonhac", "Bốn tượng hạc màu xanh nằm bên hông hồ, giữa bãi cỏ và lối gạch.", 16, 9, true], ["Trung tâm Học liệu", "viet", "hoclieu", "Mái đỏ bốn dốc, sảnh giữa và hai mặt trống đồng xanh. Biểu tượng quyển sách nằm trên huy hiệu trường.", 16, 9, true], ["Từ bậc thềm", "re", "tuh1", "Nhìn từ bậc thềm H1 qua hàng chậu cây, thảm cỏ, hồ sen và hàng cau về phía dãy B.", 16, 9, true]];
+const el=id=>document.getElementById(id);
+if(location.protocol==='file:')document.querySelector('header nav').hidden=true;
+function split(){
+ const n=+el('split').value;
+ el('scene').style.setProperty('--split',n+'%');
+ el('before').hidden=n<(innerWidth<520?30:17);
+ el('after').hidden=n>(innerWidth<520?71:83);
+}
+function show(i){
+ const [title,key,view,text,w,h,compare]=photos[i];
+ el('scene').style.aspectRatio=w+'/'+h;el('scene').style.width='min(100%, max(288px, calc((100dvh - 275px) * '+w/h+')))';
+ el('compare').hidden=!compare;el('split').value=i===0?5:37;
+ el('guide').textContent=compare?'Kéo vạch trắng để so sánh bản trước ở bên trái với bản mới ở bên phải.':'Góc nhìn bổ sung trong game, dựng theo sa bàn và ảnh thực tế.';
+ el('photo').src=el('full').href=''+key+'.jpg';
+ el('photo').alt=title+' · Bản mới';
+ if(compare){
+   el('old').src=''+key+'-cu.jpg';el('old').alt=title+' · Bản trước';
+   split();
+ }
+ el('caption').textContent=text;
+ el('game').href='../?view='+view;
+ Array.from(el('tabs').children).forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)));
+}
+el('split').oninput=split;
+photos.forEach(([label],i)=>{
+ const b=document.createElement('button');
+ b.textContent=label;b.onclick=()=>{show(i);history.replaceState(null,'','#'+photos[i][1])};el('tabs').append(b);
+});
+show(Math.max(0,photos.findIndex(p=>p[1]===location.hash.slice(1))));
+</script>
+</body></html>

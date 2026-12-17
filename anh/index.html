@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đại học Đồng Tháp · Khuôn viên 3D</title>
+<link rel="icon" href="../textures/dthu-logo.png">
+<link rel="stylesheet" href="../css/be-vietnam-pro.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5ee;color:#112f2c;font:15px/1.55 "Be Vietnam Pro",sans-serif}
+main{width:min(1290px,94vw);margin:auto;padding:24px 0}
+header,nav,footer,.title{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.title{flex-wrap:nowrap;gap:16px}
+header{justify-content:space-between;margin:0 0 19px}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.25;margin:2px 0;letter-spacing:-.048em}
+strong{font-size:11px;color:#527266;letter-spacing:.14em;text-transform:uppercase}
+a,button{font:inherit;font-size:14px;text-decoration:none;font-weight:600;color:inherit;cursor:pointer;border-radius:9px;border:1px solid #c5d1c6;padding:9px 15px;background:transparent}
+header nav a:last-child,button[aria-pressed=true]{background:#134e40;border-color:#134e40;color:#fff}
+button:hover,a:hover{border-color:#164637}
+#tabs{gap:7px;padding:3px 0 14px}
+:focus-visible{outline:3px solid #e68a38;outline-offset:2px}
+figure{margin:0 auto;background:#e6ece6;border-radius:15px;overflow:hidden}
+#image{display:block;border:0;padding:0}
+#photo{display:block;width:100%;height:clamp(380px,65vh,890px);object-fit:contain;background:#192e2a}
+figcaption{display:flex;gap:16px;padding:16px 20px;align-items:baseline}
+#count{font-size:13px;flex-shrink:0;font-weight:600;color:#537467}
+footer{margin-top:12px;justify-content:space-between;color:#58726b;font-size:13px}
+footer a{padding:3px;border:none;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+[hidden]{display:none!important}
+@media(max-width:700px){
+ main{padding:15px 0}.title{gap:10px}.title img{width:45px;height:45px}header{margin-bottom:10px}nav{gap:6px}
+ a,button{font-size:12px;padding:8px 10px}#photo{height:auto}strong{font-size:10px}figcaption{gap:9px;padding:12px;font-size:13px}
+ #count{font-size:11px}footer{gap:6px;font-size:12px}figure{border-radius:10px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="title"><img alt="" src="../textures/dthu-logo.png" width="58" height="58"><div><strong>Đại học Đồng Tháp</strong><h1>Khuôn viên 3D</h1></div></div>
+ <nav aria-label="Chơi và tải game"><a id="tour" href="../?view=campus">Mở góc này trong game ↗</a></nav>
+</header>
+<nav id="tabs" aria-label="Góc chụp"><button type="button">Sân trường</button><button type="button">Nhà Khát Vọng</button><button type="button">Sân Futsal</button><button type="button">Sảnh H2</button><button type="button">Sân phía đông</button><button type="button">Sa bàn</button><button type="button">Cổng A</button><button type="button">Hoàng hôn</button></nav>
+<figure>
+ <a href="campus.jpg" id="image" aria-label="Mở ảnh gốc"><img id="photo" alt="Khuôn viên trường nhìn từ dãy A1" src="campus.jpg"></a>
+ <figcaption aria-live="polite"><span id="count"></span><span id="note"></span></figcaption>
+</figure>
+<footer><span>Ảnh chụp trong game · Bố cục ước lượng theo ảnh thực tế và sa bàn.</span><a id="full" href="campus.jpg">Mở ảnh gốc ↗</a></footer>
+</main>
+<script>
+const shots=[["campus", "Sân trường", "Từ dãy A1 nhìn về đài phun nước, sân bóng và Nhà Khát Vọng."], ["kv", "Nhà Khát Vọng", "Huy hiệu trường trên tháp bên trái và hàng chữ đỏ trên mái Nhà Khát Vọng."], ["futsal", "Sân Futsal", "Lối vào từ Cổng C đi qua hai hàng cau tới bậc thềm nhà thi đấu."], ["h2", "Sảnh H2", "Hai dãy hành lang nhìn vào sân lát gạch. Cầu thang và thang máy nằm phía trong sảnh xanh."], ["square", "Sân phía đông", "Các lối đi nối sân gạch có họa tiết mặt trời với dãy giảng đường xung quanh."], ["model", "Sa bàn", "Nhìn từ đường Phạm Hữu Lầu vào cổng và các dãy nhà trong khuôn viên."], ["gate", "Cổng A", "Hai chốt bảo vệ nối với hàng rào dọc đường Phạm Hữu Lầu."], ["river", "Hoàng hôn", "Nhìn qua cột cờ và Nhà Khát Vọng về phía cầu lúc chiều muộn."]],buttons=[...document.querySelectorAll('#tabs button')],byId=id=>document.getElementById(id);
+if(location.protocol==='file:')byId('tour').hidden=true;
+function show(i){
+ const [key,title,caption]=shots[i],src=''+key+'.jpg';
+ byId('photo').src=src;
+ byId('photo').alt=title+' · '+caption;
+ byId('image').href=byId('full').href=src;
+ byId('tour').href='../?view='+key;
+ byId('count').textContent=String(i+1).padStart(2,'0')+' / '+String(shots.length).padStart(2,'0');
+ byId('note').textContent=caption;
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j?'true':'false'));
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(i));
+document.addEventListener('keydown',e=>{
+ if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+ const i=buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true');
+ const b=buttons[(i+buttons.length+(e.key==='ArrowRight'?1:-1))%buttons.length];
+ b.focus();b.click();
+});
+show(Math.max(0,shots.findIndex(v=>v[0]===location.hash.slice(1))));
+</script>
+</body>
+</html>
