@@ -1,8 +1,13 @@
+import {finishCourt} from './h1-court.js';
+import {buildCeremony} from './h1-ceremony.js';
+import {readyB,shadeB,bSun} from './b-daylight.js';
+import {moveEntry,prepareRoute,registerB1,sportsEntrance} from './promenade.js';
 import {signText,loadVietnamese,family as FF} from './vietnamese.js';
 import {plantCourt} from './lotus-garden.js';
 import {welcome,shadeWalk} from './a1.js';
 import {studentOffice,learningCentre} from './h1-west.js';
-import {makeTower,plan as kvPlan} from './khat-vong.js';
+import {hasH3,mountH3,stepH3,h3Plan,h3Navigation} from './h3-blender.js';
+import {makeTower,plan as originalPlan} from './khat-vong.js';
 import {buildRowB} from './row-b.js';
 import {pondDetail,surfaceIndex} from './detail-level.js';
 import {placePresses,stops} from './postmarks.js';
@@ -72,7 +77,7 @@ function mergeStatic(root,cell=40,childrenOnly=false){
   root.traverse(object=>{if(object.isMesh)removed.delete(object.geometry)});
   removed.forEach(geometry=>geometry.dispose());
 }
-const ASSET={ "chglb": "models/chglb.glb", "plglb": "models/plglb.glb", "bikeglb": "models/bikeglb.glb", "gateglb": "models/gateglb.glb", "a1glb": "models/a1glb.glb", "b1glb": "models/b1glb.glb", "logoalpha": "textures/logoalpha.png", "logoyouth": "textures/logoyouth.jpg", "logohsv": "textures/logohsv.png", "baloglb": "models/baloglb.glb", "thermosglb": "models/thermosglb.glb", "cardglb": "models/cardglb.glb", "logoyouthdthu": "textures/logoyouthdthu.png", "giaykhenimg": "textures/giaykhenimg.jpg", "rdasphalt": "textures/rdasphalt.jpg", "rdpaint": "textures/rdpaint.png", "rdtile": "textures/rdtile.jpg", "rdtileh": "textures/rdtileh.jpg", "nnthglb": "models/nnthglb.glb", "sanbongglb": "models/sanbongglb.glb", "roadvien": "textures/road-vien.jpg", "roadpbr": "textures/road-pbr.jpg", "roadmask": "textures/road-mask.png", "asphaltnor": "textures/asphalt-normal.jpg", "asphaltrou": "textures/asphalt-rough.jpg", "dthu-garden-a": "models/dthu-garden-a.glb" };
+const ASSET={ h3blend:"models/h3.glb", promenade:"models/promenade.glb", "chglb": "models/chglb.glb", "plglb": "models/plglb.glb", "bikeglb": "models/bikeglb.glb", "gateglb": "models/gateglb.glb", "a1glb": "models/a1glb.glb", "b1glb": "models/b1glb.glb", "logoalpha": "textures/logoalpha.png", "logoyouth": "textures/logoyouth.jpg", "logohsv": "textures/logohsv.png", "baloglb": "models/baloglb.glb", "thermosglb": "models/thermosglb.glb", "cardglb": "models/cardglb.glb", "logoyouthdthu": "textures/logoyouthdthu.png", "giaykhenimg": "textures/giaykhenimg.jpg", "rdasphalt": "textures/rdasphalt.jpg", "rdpaint": "textures/rdpaint.png", "rdtile": "textures/rdtile.jpg", "rdtileh": "textures/rdtileh.jpg", "nnthglb": "models/nnthglb.glb", "sanbongglb": "models/sanbongglb.glb", "roadvien": "textures/road-vien.jpg", "roadpbr": "textures/road-pbr.jpg", "roadmask": "textures/road-mask.png", "asphaltnor": "textures/asphalt-normal.jpg", "asphaltrou": "textures/asphalt-rough.jpg", "dthu-garden-a": "models/dthu-garden-a.glb" };
 // tải trước mọi mô hình .glb song song ngay từ đầu (không chờ lần lượt từng cái)
 // (bản gộp một file: ASSET[id]='#id' → đọc base64 trong khối <script id> của trang như bản cũ, chạy được cả khi mở bằng file://)
 const b64Of=u=>{const el=document.getElementById(u.slice(1));if(!el)throw new Error('thiếu '+u);return el.textContent.trim()};
@@ -109,7 +114,7 @@ const ROAD_STYLE=new URLSearchParams(location.search).get('road')||'vien';
 const roadImages={asphalt:'rdasphalt',tile:'rdtile',tileh:'rdtileh',nor:'asphaltnor',rou:'asphaltrou'};
 // Map models, textures and fonts can load independently. Accessories are kept
 // available at the first interactive frame, and the decorative garden loads later.
-const [[basic,player,BK,GA,A1T,B1G],[balo,thermos,cardModel,NNTH,SANBONG],
+const [[basic,player,BK,GA,A1T,h3Models,routeNodes],[balo,thermos,cardModel,NNTH,SANBONG],
     [LOGO_ALPHA,LOGO_YOUTH,LOGO_HSV,LOGO_YOUTH_DTHU,CERT_IMG],roadEntries]=await Promise.all([
   Promise.all([
     glbNodes('chglb','nhân vật'),
@@ -117,7 +122,8 @@ const [[basic,player,BK,GA,A1T,B1G],[balo,thermos,cardModel,NNTH,SANBONG],
     glbNodes('bikeglb','xe đạp'),
     glbNodes('gateglb','Cổng A'),
     glbNodes('a1glb','tháp kính A1'),
-    glbNodes('b1glb','tòa B1'),
+    glbNodes('h3blend','Nhà Khát Vọng'),
+    glbNodes('promenade','Sân Futsal và dãy B1'),
   ]),
   Promise.all([
     loadModel('baloglb','balo DThU'),
@@ -133,6 +139,10 @@ const [[basic,player,BK,GA,A1T,B1G],[balo,thermos,cardModel,NNTH,SANBONG],
     window.DTHULoad.failures.push('phông chữ');
   }),
 ]);
+const H3=hasH3(h3Models)?h3Models:null;
+const kvPlan=H3?h3Plan:originalPlan;
+const FB=prepareRoute(routeNodes);
+const B1G=FB?null:await loadModel('b1glb','B1',false).then(sc=>sc&&Object.fromEntries(sc.children.map(o=>[o.name,o])));
 const CH=basic&&Object.assign(basic,player);
 const ACC={balo,thermos,card:cardModel};
 const RD=Object.fromEntries(roadEntries);
@@ -371,7 +381,7 @@ function bldIn(o){const{n,x,y,w,h,a=0,f=4,c='blue',wc=0xffffff,roof='flat',rc}=o
     for(let i=0;i<P.count;i++){const yy=P.getY(i)+y0+hh/2;
       if(ax==='x'&&Math.abs(Nn.getX(i))>.5){const zz=P.getZ(i)+mid;U.setXY(i,Nn.getX(i)>0?(Dd/2-zz)/Dd:(zz+Dd/2)/Dd,yy/Ht)}
       if(ax==='z'&&Math.abs(Nn.getZ(i))>.5){const xx=P.getX(i)+mid;U.setXY(i,Nn.getZ(i)>0?(xx+L/2)/L:(L/2-xx)/L,yy/Ht)}}
-    if((o.library&&ax==='z'&&pos>0)||(o.veranda==='admin'&&ax==='z'&&pos>0)||o.row&&(ax==='x'||pos>0))return mesh(geo,pl,ax==='x'?pos:mid,y0+hh/2,ax==='x'?mid:pos,g);
+    if((FB&&o.skin==='sports')||(o.library&&ax==='z'&&pos>0)||(o.veranda==='admin'&&ax==='z'&&pos>0)||o.row&&(ax==='x'||pos>0))return mesh(geo,pl,ax==='x'?pos:mid,y0+hh/2,ax==='x'?mid:pos,g);
     return ax==='x'?mesh(geo,[fd,fd,pl,pl,pl,pl],pos,y0+hh/2,mid,g):mesh(geo,[pl,pl,pl,pl,fw,fw],mid,y0+hh/2,pos,g)};
   wall('z',-L/2,L/2,0,Ht,-Dd/2+T/2);wall('x',-Dd/2+T,Dd/2-T,0,Ht,-L/2+T/2);wall('x',-Dd/2+T,Dd/2-T,n==='B5'?FH:0,Ht,L/2-T/2);
   wall('z',-L/2,-DW,0,Ht,Dd/2-T/2);wall('z',DW,L/2,0,Ht,Dd/2-T/2);wall('z',-DW,DW,DH,Ht,Dd/2-T/2);
@@ -379,6 +389,7 @@ function bldIn(o){const{n,x,y,w,h,a=0,f=4,c='blue',wc=0xffffff,roof='flat',rc}=o
   if(o.veranda)academicWing(g,boxBatch,o,L,Dd,Ht,addCol,logoTex);
   if(o.row){ /* Dãy B dùng mái và hành lang riêng trong row-b.js */ }
   else if(o.library)learningCentre(g,L,Dd,Ht,logoTex,addCol,addWalk);
+  else if(o.skin==='sports'&&FB)sportsEntrance(g,FB,L,Dd,addCol,addWalk,pl);
   else if(o.skin)frontage({g,batch:boxBatch,o,L,D:Dd,H:Ht,addCol,addWalk,logo:logoTex});
   else if(roof==='gable'){const rh=Math.min(3.2,Dd*.22),sh=new THREE.Shape();sh.moveTo(-Dd/2-.7,0);sh.lineTo(Dd/2+.7,0);sh.lineTo(0,rh);
     const ge=new THREE.ExtrudeGeometry(sh,{depth:L+1.4,bevelEnabled:false});ge.translate(0,0,-(L+1.4)/2);ge.rotateY(Math.PI/2);mesh(ge,M(col,{side:THREE.DoubleSide}),0,Ht,0,g)}
@@ -481,7 +492,7 @@ for(const [i,item] of B.entries())if(item.skin==='wing'){
 }
 const cloisterPlan=cloister({scene,X,Z,S,batch:boxBatch,addCol,colliders,reg:REG.find(r=>r.n==='A4'),pickables});
 ttBuilding();a7Building();gd1Building();aBuilding();rearA();b1Building();h1Building();
-const rowPlan=buildRowB({scene,REG,reg,lbl,addCol,addWalk,logo:logoTex.image,pickables});
+const rowPlan=buildRowB({FB,scene,REG,reg,lbl,addCol,addWalk,logo:logoTex.image,pickables});
 // --- TÒA A – dựng theo bộ tham chiếu 6 góc: 3 tầng mái bằng gờ trắng; mặt trước hành lang lan can đặc trắng + cột gạch đỏ suốt chiều cao;
 //     đầu trái cầu thang ngoài gấp khúc thành trắng trên tường gạch; đầu phải tháp thang tròn trắng có vách kính cao hơn mái + sảnh mái ngói đỏ viền xanh dương;
 //     khối đầu hồi phải trắng cửa nhỏ. Nền 11,8 × 31,6 m theo sơ đồ (trục dài Bắc–Nam), mặt trước quay về phía đông (Cổng A). Mặt sau/phải ước dựng.
@@ -578,6 +589,7 @@ function rearA(){
 // (lan can đặc trắng, hàng cột), mái ngói đỏ 4 mái, ô cửa vòm giật cấp ở 2 đầu hành lang; đầu hồi đông: bảng quảng cáo, mái che + cửa kính sảnh,
 // biển B1; đầu hồi tây: vách gạch đỏ xiên, ban công, mái tôn xanh. Nền giữ như nhà cũ (102 × 45 px sơ đồ). GLB lỗi → dựng lại khối cũ.
 function b1Building(){const x=X(874),z=Z(836);
+  if(FB)return registerB1(FB,{scene,x,z,reg,lbl,addCol,addWalk});
   if(!B1G){bld({n:'B1',x:874,y:836,w:102,h:45});return}
   const g=B1G.B1;g.position.set(x,0,z);g.rotation.y=Math.PI/2;   // đầu hồi có bảng quảng cáo quay ra đông, hành lang quay về nam (đường y = 850)
   g.traverse(m=>{if(!m.isMesh)return;m.castShadow=m.receiveShadow=true;const mt=m.material;
@@ -785,18 +797,8 @@ sign(interior,'FOREIGN LANGUAGE ZONE',4.7,18,4,-9.2);
 box(interior,1.6,2.6,.75,-19,1.68,8,M.red); // vending machine
 // plinth, entrance portal and canopy
 box(exterior,W+.5,.35,D+.5,0,4.4,0,M.red); for(let x of [-20.2,20.2])box(exterior,1.1,4.3,.8,x,2.25,12.3,M.dark);
-// Wider landing, front steps, and the two gently sloping side ramps.
-box(ground,18,.42,4.3,0,.22,14.5,M.floor);
-for(let i=0;i<5;i++)box(ground,13,.2,.9,0,.1+(4-i)*.13,17.1+i*.9,M.dark);
-function ramp(x){
- const shape=new THREE.Shape();
- shape.moveTo(0,0);shape.lineTo(5.5,0);shape.lineTo(0,.55);shape.closePath();
- const geo=new THREE.ExtrudeGeometry(shape,{depth:2.5,bevelEnabled:false});
- const mesh=new THREE.Mesh(geo,M.floor);
- // local X maps along +Z, local extrusion depth spans X.
- mesh.rotation.y=-Math.PI/2;mesh.position.set(x+1.25,.08,16.6);mesh.receiveShadow=true;ground.add(mesh);
-}
-ramp(-7.75);ramp(7.75);
+// The ceremonial steps, ramp and portal are built together at world scale.
+buildCeremony(scene,logoTex,addCol,addWalk);
 // Building upper levels: facade on all four sides, glazed windows, vertical ribs
 const topY=H+5*F;
 // Hollow exterior shell: upper interiors and floors remain accessible.
@@ -818,12 +820,6 @@ for(const part of [upper,interior,exterior])mergeStatic(part,55,true);
  // Local ground-floor collision envelope matched to the adapted footprint.
  const sx=(111/S)/42, sz=(112/S)/25, hx=21*sx, hz=12.5*sz, doorway=5*sx;
  addWalk(g,0,0,hx,hz,.44);
- addWalk(g,0,14.55*sz,9*sx,2.11*sz,.457);
- for(const s of [-1,1]){
-  addCol(g,s*7.04*sx,16.11*sz,.398*sx,.32*sz);
-  addWalk(g,s*7.75*sx,19.35*sz,1.25*sx,2.75*sz,.661,.115);
- }
- for(let i=0;i<5;i++)addWalk(g,0,(17.1+i*.9)*sz,6.5*sx,.456*sz,.21+(4-i)*.1365);
  addCol(g,0,-hz,hx,.15);addCol(g,(-hx-doorway)/2,hz,(hx-doorway)/2,.15);addCol(g,7.05*sx,hz,2.05*sx,.15);addCol(g,16.45*sx,hz,4.55*sx,.15);
  // Side openings at the transverse corridor remain accessible.
  for(const side of [-1,1]){
@@ -1292,11 +1288,12 @@ function khatVong(){
   const h=new THREE.Group();h.position.x=3;g.add(h);
   const {GF,FH,N,H,D,F,RE,TH,xL,xR,TX1,GX,BX1,LX1,LB0,LB1,DC,LZ0,PZ,planting,landing,TF,BF}=kvPlan;
   const cy=i=>GF+(i-1)*FH;
-  makeTower(h,logoTex,winMats);
+  if(H3)mountH3(h,H3,winMats);else makeTower(h,logoTex,winMats);
   const b=boxBatch(h);
   // nội thất sảnh: sàn đá, đèn trần, 5 cửa thang máy + cửa thang bộ ở tường sau, quầy lễ tân
-  b(LB1-LB0,.6,F-LZ0,(LB0+LB1)/2,.3,(LZ0+F)/2,M(0xd9d3c6,{roughness:.35}));
-  {const lamp=M(0xffffff,{emissive:0xfff0cc,emissiveIntensity:.9});for(const x of[LB0+3,(LB0+LB1)/2,LB1-3])for(const z of[LZ0+2,LZ0+5.5])b(1.4,.05,1.4,x,GF-.03,z,lamp)}
+  const foyerEdge=H3?F-1.02:F;
+  b(LB1-LB0,H3?.61:.6,foyerEdge-LZ0,(LB0+LB1)/2,H3?.305:.3,(LZ0+foyerEdge)/2,M(0xd9d3c6,{roughness:.35}));
+  {const lamp=M(0xffffff,{emissive:0xfff0cc,emissiveIntensity:.9});for(const x of[LB0+3,(LB0+LB1)/2,LB1-3])for(const z of[LZ0+2,LZ0+5.5])b(1.4,.05,1.4,x,GF-(H3?.37:.03),z,lamp)}
   {const st=M(0xb9bec4,{metalness:.3,roughness:.3}),fr=M(0x5b6068);for(let k=0;k<5;k++){const x=LB0+2.2+k*2.1;
      b(1.5,2.75,.05,x,.6+1.37,LZ0+.03,fr);b(1.1,2.4,.06,x,.6+1.2,LZ0+.06,st);b(.02,2.4,.07,x,.6+1.2,LZ0+.07,fr);b(.12,.2,.06,x+.85,.6+1.2,LZ0+.06,M(0xf3c64a))}
    b(1.2,2.3,.06,LB1-1.4,.6+1.15,LZ0+.05,M(0x6b4a2e));b(.5,.3,.04,LB1-1.4,.6+2.55,LZ0+.06,M(0x2e9e57))}   // cửa thang bộ + biển thoát hiểm
@@ -1310,6 +1307,7 @@ function khatVong(){
    const st=new THREE.CanvasTexture(sgc);st.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Mesh(new THREE.PlaneGeometry(6,.56),new THREE.MeshBasicMaterial({map:st}));sp.position.set(LB0+6.4,.6+3.25,LZ0+.07);h.add(sp)}
   // ===== đi lại: nhóm cục bộ h (lệch 3 m trong g) → proxy có toạ độ thế giới của h
   {const a=g.rotation.y,hp={position:new THREE.Vector3(g.position.x+3*Math.cos(a),0,g.position.z-3*Math.sin(a)),rotation:{y:a},traverse:f=>h.traverse(f)};
+   if(H3){LIFTS.push(h3Navigation(hp,addCol,addWalk));return}
    const G0={lo:-5,hi:GF-.5},UP={lo:GF,hi:H-1},TOP={lo:H-1,hi:999},BC=(GX+BX1)/2,BW=BX1-GX;
    const front=F+PZ;
    addWalk(hp,landing[0],F+PZ*.5,landing[1],PZ/2,.6);
@@ -1349,7 +1347,7 @@ for(const [name,x,z] of [['Sân Futsal',635,839],['H2',1625,596],['A4',1360.6,55
   const place=REG.find(r=>r.n===name);
   // The west stair faces the lotus garden. The previous entrance is a side door.
   if(name==='H1'&&new URLSearchParams(location.search).get('h1')!=='legacy'){
-    place.entry={x:17.89,z:Z(535)};
+    place.entry={x:19.21,z:Z(535)};
     place.entryYaw=-Math.PI/2;
   }else place.entry={x:X(x),z:Z(z)};
 }
@@ -1511,6 +1509,8 @@ function gateB(){
   for(let z=-7;z<-2;z+=2.3)box(root,.12,.012,.9,yellow,-1.1,.05,z);
   // nhà bảo vệ sau hàng rào bên phải: chân tường, nửa trên kính 4 mặt, cửa phía trong, mái ngói 4 mái
   const [bx,bz]=C.boothCenter,W=C.boothWidth,D=C.boothDepth;
+  if(FB){FB.Guard.position.set(bx,0,bz);root.add(FB.Guard)}
+  else{
   box(root,W+.25,.17,D+.25,cap,bx,.15,bz);box(root,W,.93,D,white,bx,.65,bz);box(root,W,.15,D,fascia,bx,2.65,bz);box(root,W,.1,D,white,bx,1.13,bz);
   for(const z of[bz+D/2+.012,bz-D/2-.012]){box(root,W-.28,1.32,.025,glass,bx,1.86,z);for(let i=0;i<6;i++)box(root,.045,1.38,.055,trim,bx-W/2+.14+i*(W-.28)/5,1.86,z);for(const y of[1.19,1.84,2.53])box(root,W-.19,.045,.06,trim,bx,y,z)}
   for(const x of[bx-W/2-.012,bx+W/2+.012]){box(root,.025,1.32,D-.25,glass,x,1.86,bz);for(let i=0;i<5;i++)box(root,.055,1.38,.04,trim,x,1.86,bz-D/2+.13+i*(D-.26)/4);for(const y of[1.19,2.53])box(root,.055,.045,D-.14,trim,x,y,bz)}
@@ -1519,6 +1519,7 @@ function gateB(){
   const rw=W/2+.4,rd=D/2+.4,eave=2.79,peak=3.91,RV=[[bx-rw,eave,bz-rd],[bx+rw,eave,bz-rd],[bx+rw,eave,bz+rd],[bx-rw,eave,bz+rd],[bx,peak,bz]];
   for(let i=0;i<4;i++){const a=RV[i],b=RV[(i+1)%4],p=RV[4],geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([...a,...b,...p],3));geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,2,0,1,2],2));geo.computeVertexNormals();mesh(root,geo,tile);
     bar(root,a,b,.065,fascia);bar(root,a,p,.055,ridge);const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),P=new THREE.Vector3(...p);for(let r=1;r<=9;r++){const t=r/10,l=A.clone().lerp(P,t),q=B.clone().lerp(P,t);bar(root,[l.x,l.y+.015,l.z],[q.x,q.y+.015,q.z],.015,tileRow)}}
+  }
   // cửa đi bộ 1 cánh màu xanh (bản lề ở trụ ngoài trái, đang mở vào trong)
   const hinge=new THREE.Group();hinge.position.set(C.outerLeftX+.38,.12,0);hinge.rotation.y=Math.PI/2;root.add(hinge);const pw=1.42,ph=2.15;
   box(hinge,pw,.69,.055,blue,pw/2,.39,0);for(const x of[0,pw])box(hinge,.045,ph,.06,blue,x,ph/2,0);for(const y of[.06,.75,ph])box(hinge,pw,.045,.06,blue,pw/2,y,0);
@@ -1604,8 +1605,11 @@ function gateC(){
     for(let x=.1;x<w-.04;x+=.2){bar(g,[x,base,0],[x,h+.12,0],.011);mesh(g,new THREE.ConeGeometry(.022,.1,5),blue,x,h+.17,0)}};
   // cổng trượt chính: trượt sang phải sau trụ
   const W=C.mainWidth,H=C.gateHeight,pt=.73,panel=new THREE.Group();panel.position.set(leftEdge,.08,-.35);root.add(panel);
+  if(FB)panel.add(FB.GateSlide);
+  else{
   box(panel,W,.57,.055,blue,W/2,.445,0);for(const x of[0,W])box(panel,.045,H-.12,.075,blue,x,H/2+.1,0);for(const y of[.16,pt,H])box(panel,W,.045,.075,blue,W/2,y,0);ornament(panel,W,H,pt);
   for(const x of[1.1,W-.15]){let a=mesh(panel,new THREE.CylinderGeometry(.12,.12,.07,16),rubber,x,.07,.028);a.rotation.x=Math.PI/2;let b=mesh(panel,new THREE.CylinderGeometry(.085,.085,.079,16),pink,x,.07,.028);b.rotation.x=Math.PI/2;box(panel,.08,.17,.055,steel,x,.23,0)}
+  }
   // Chắn thấp ở ô phụ, chừa lối qua cánh lớn.
   const h=(outerPier+leftPier)/2;
   bar(root,[h-.65,.24,.28],[h+.65,.24,.28],.025);
@@ -2199,9 +2203,10 @@ const TPOND=(()=>{
 // Dùng cùng hình mặt đường để dựng vỉa hè, dò mặt đất và chừa lối đi giữa các cây.
 const paving=buildPaving({THREE,scene,rowPlan,ROADS,RFLAT,RD,S,X,Z,MOBILE,style:ROAD_STYLE});
 kerbside(scene,X,Z,colliders,reflectionMap);
-const landscape=plantCampus({THREE,scene,rowPlan,S,X,Z,ROADS,insideCampus,campusOutline,
+shadeB(scene,REG,await readyB,renderer);
+const landscape=plantCampus({THREE,scene,rowPlan,kvPlan,S,X,Z,ROADS,insideCampus,campusOutline,
   inField,blocked,colliders,paving,MOBILE,createTreeShadows});
-welcome(scene,logoTex,colliders);shadeWalk(scene,colliders);plantCourt(scene,colliders,paving);
+welcome(scene,logoTex,colliders);shadeWalk(scene,colliders);const westPool=plantCourt(scene,colliders,paving);finishCourt(scene,logoTex,rowPlan,addCol);
 const T=landscape.trees,dm=new THREE.Object3D();
 let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
 // Group distant vegetation in spatial tiles so the renderer can cull it.
@@ -2242,13 +2247,15 @@ for(let i=0;i<80;i++){const x=-560+rnd()*1120,z=-560+rnd()*700;if(Math.abs(x)<30
 
 // điều khiển
 const bViews={
-  condao:[[-102.37,1.83,78.3],[-55,2.65,76.74]],
-  gatec:[[-102.368,2.19,94.8],[-102.368,4.06,65]],
+  condao:[[-102.37,1.83,78.3],[-102.37,5.87,59.67]],
+  gatec:[[-102.368,1.78,96.2],[-102.368,4.72,59.67]],
   nhaxe3:[[-73,1.77,77.7],[-65.7,3.33,60.9]],
   caheo:[[-42,1.65,77.72],[-36.4,1.58,72.73]],
   gateb:[[-11.2, 1.85, 80], [-16.25, 4.2, 46]],
   court:[[-9.56, 1.77, 1.996], [-29.778, 4.337, 12.816]],
   store:[[-12.43, 1.69, 32.937], [-28.368, 2.62, 32.017]],
+  buoitoi:[[-12.43,1.69,32.937],[-28.368,2.62,32.017]],
+  b5dem:[[-9,1.75,-45.259],[-29.168,5.62,-54.979]],
   b5:[[-9, 1.75, -45.259], [-29.168, 5.62, -54.979]],
   b1:[[-8.45, 1.71, 70.765], [-29.668, 5.87, 63.505]],
   b2:[[-9.28, 1.83, 19.857], [-29.968, 5.71, 22.037]],
@@ -2270,30 +2277,45 @@ const campusViews={
 };
 // Matching pairs of street cameras and walk starts. The last two fields are
 // the vertical field of view and the building associated with each stop.
-const courtAngles={"daya1":[[13.13,1.829,26.31],[33.59,6.518,15.253],56,"A1"],
-  "loia1":[[1.8,1.85,23.312],[49,4.753,22.029],54,"A1"],
-  "congchao":[[-1.429,1.716,1.362],[15.48,2.42,-0.632],46,"A1"],
-  "dongthap":[[5.3,1.72,5.25],[6.56,1.31,-3.04],54,"A1"],
-  "sanhh1":[[10.032,1.809,-17.112],[28.12,10.577,-17.12],60,"H1"],
-  "hosen":[[-1.439,1.737,-14.333],[12.45,4.119,-17.11],57,"H1"],
-  "vuonhac":[[-5.88,1.66,-23.83],[3.686,1.843,-21.206],48,"H1"],
-  "hoclieu":[[9.785,1.83,-14.47],[9.736,4.207,-36],52,"TT Học liệu"],
-  "tuh1":[[22.31,1.84,-17.17],[2.62,2.108,-18.25],54,"H1"]};
+const courtAngles={"docsoi": [[17.967, 1.684, -26.486], [26.734, 2.29, -28.712], 52, "H1"],
+  "doidien": [[17.18, 1.672, -11.53], [23.78, 2.41, -6.871], 54, "H1"],
+  "vomxanh": [[-2.67, 1.69, -30.911], [-15.952, 3.03, -43.329], 52, "B5"],
+  "daosen": [[8.428, 1.58, -16.927], [4.927, 1.41, -18.83], 71, "H1"],
+  "toancanhh1": [[11.531, 1.813, -16.808], [27.07, 3.297, -17.11], 53, "H1"],
+  "daya1": [[13.13, 1.829, 26.31], [33.59, 6.518, 15.253], 56, "A1"],
+  "loia1": [[1.8, 1.85, 23.312], [49, 4.753, 22.029], 54, "A1"],
+  "congchao": [[6.29, 1.72, 2.39], [13.09, 2.128, -0.63], 54, "A1"],
+  "dongthap": [[6.956, 1.62, 6.811], [7.232, 1.35, -3.15], 49, "A1"],
+  "sanhh1": [[10.032, 1.809, -17.112], [28.12, 10.577, -17.12], 60, "H1"],
+  "hosen": [[-1.439, 1.737, -14.333], [12.45, 4.119, -17.11], 57, "H1"],
+  "vuonhac": [[-5.88, 1.66, -23.83], [3.686, 1.843, -21.206], 48, "H1"],
+  "hoclieu": [[9.785, 1.83, -14.47], [9.736, 4.207, -36], 52, "TT Học liệu"],
+  "tuh1": [[22.31, 2.02, -17.17], [2.62, 2.108, -18.25], 54, "H1"],
+  "letraobang": [[14.205, 1.74, -6.731], [25.34, 2.458, -13.453], 56, "H1"],
+  "daitan": [[3.98, 1.675, 3.975], [4.573, 1.606, -3.064], 47, "A1"],
+  "quacong": [[15.61, 1.67, -0.266], [22.992, 2.657, -14.227], 54, "H1"],
+  "banghoa": [[16.82, 1.691, -8.806], [22.47, 2.311, -11.35], 51, "H1"],
+  "loihoclieu": [[16.832, 1.745, -7.845], [13.169, 2.484, -31.744], 50, "TT Học liệu"],
+  "vienho": [[10.803, 1.608, -13.994], [5.335, 1.146, -18.407], 54, "H1"],
+  "honbo": [[8.933, 1.45, -16.71], [4.638, 1.197, -19.064], 58, "H1"],
+  "hacsen": [[9.982, 1.707, -19.308], [1.465, 1.717, -25.697], 53, "H1"],
+  "thamdo": [[14.89, 1.765, -16.58], [26, 2.829, -16.94], 55, "H1"],
+  "ngoaitroi": [[-3.113, 1.738, -32.473], [-15.582, 2.851, -42.891], 51, "B5"]};
 const courtValues=fn=>Object.fromEntries(Object.entries(courtAngles).map(([key,v])=>[key,fn(v)]));
-const V={...courtValues(v=>v.slice(0,2)),kvlake:[[104.328,1.25,-17.207],[126.757,14.96,-49.598]],kvwing:[[114.661,29,-0.351],[120.382,21,-51.553]],kvdrone:[[78.381,81.61,87.815],[128.756,29.84,-47.921]],...bViews,...campusViews,h1front:[[93,30,39],[44,15,-16]],glass:[[102,15.6,45],[72,8,8]],a1:[[48,5.1,53],[45,7.4,11]],garden:[[56,54,37],[65,9,-11]],arcade:[[60.5,2.25,1],[79,4.5,-18]],miniature:[[44,53,61],[62,12,-7]],stand:[[72,29,-67],[73,6,-15]],plan:[[62.1,112,-15.2],[62.1,0,-15.26]],over:[[0,330,330],[0,0,-5]],campus:[[90,61,108],[90,14,-15]],futsal:[[-102.368,1.95,81.55],[-102.368,5.97,57.0]],h2:[[152.77,1.85,13.0],[158.4,6.94,-4.61]],kv:[[92.473,22.8,15.232],[129.683,24.5,-47.143]],kvfield:[[101.05,30.7,33.917],[124.649,21.6,-53.325]],kvside:[[75.419,9.2,-72.442],[118.669,23.1,-66.423]],kvfoyer:[[115.805,2.05,-31.583],[130.096,5.14,-47.449]],kvterrace:[[113.872,19.55,-16.679],[128.281,19.32,-48.319]],kvyard:[[103.85,23,1.02],[124.29,7.66,-51.015]],kvroof:[[106.511,41.9,-5.885],[127.317,40.43,-47.17]],square:[[189.211,32,56.053],[210.789,3,10.526]],model:[[72,77,213],[68,4,11]],gate:[[86,13,139],[60,8,85]],top:[[0,560,60],[0,0,-5]],photo:[[130,35.6,30],[40,18,-10]],river:[[4.45,45.7,79.4],[82.15,40.7,16]],pitch:[[118,32,-136],[60,3,-55]]};
+const V={...courtValues(v=>v.slice(0,2)),kvlake:[[104.328,1.25,-17.207],[126.757,14.96,-49.598]],kvwing:[[111.3346, 33, 21.6599], [129.3667, 23.0, -51.3244]],kvdrone:[[100.376, 82, 62.7228], [131.302, 21, -51.9196]],...bViews,...campusViews,h1front:[[93,30,39],[44,15,-16]],glass:[[102,15.6,45],[72,8,8]],a1:[[48,5.1,53],[45,7.4,11]],garden:[[56,54,37],[65,9,-11]],arcade:[[60.5,2.25,1],[79,4.5,-18]],miniature:[[44,53,61],[62,12,-7]],stand:[[72,29,-67],[73,6,-15]],plan:[[62.1,112,-15.2],[62.1,0,-15.26]],over:[[0,330,330],[0,0,-5]],campus:[[90,61,108],[90,14,-15]],futsal:[[-102.368,1.95,81.55],[-102.368,5.97,57.0]],h2:[[152.77,1.85,13.0],[158.4,6.94,-4.61]],kv:[[81.551, 29, 26.0401], [128.8471, 23.25, -49.1495]],kvfield:[[101.05,30.7,33.917],[124.649,21.6,-53.325]],kvside:[[75.419,9.2,-72.442],[118.669,23.1,-66.423]],kvfoyer:[[115.805,2.05,-31.583],[130.096,5.14,-47.449]],kvterrace:[[113.872,19.55,-16.679],[128.281,19.32,-48.319]],kvyard:[[103.85,23,1.02],[124.29,7.66,-51.015]],kvroof:[[106.511,41.9,-5.885],[127.317,40.43,-47.17]],square:[[189.211,32,56.053],[210.789,3,10.526]],model:[[72,77,213],[68,4,11]],gate:[[86,13,139],[60,8,85]],top:[[0,560,60],[0,0,-5]],photo:[[130,35.6,30],[40,18,-10]],river:[[4.45,45.7,79.4],[82.15,40.7,16]],pitch:[[118,32,-136],[60,3,-55]]};
 camera.position.set(...V.over[0]);controls.target.set(...V.over[1]);controls.update();
 let tw=null;
-const viewHours={...courtValues(()=>9.2),kvlake:14.7,kvdrone:9.2,kvwing:9.2,...Object.fromEntries(Object.keys({...bViews,...campusViews}).map(k=>[k,14.7])),"garden":10.9,"miniature":10.9,"arcade":10.7,"stand":14,"plan":11.5,"campus":14.7,"glass":14.7,"h1front":14.7,"a1":14.7,"futsal":11.5,"h2":14.7,"kv":9.2,"kvfield":9.2,"kvside":9.2,"kvfoyer":9.2,"kvterrace":9.2,"kvyard":9.2,"kvroof":9.2,"square":10.1,"model":10.5,"photo":10.7,"river":17.1};
-const entryViews={...courtValues(v=>v[3]),kvlake:'NHÀ KHÁT VỌNG',kvdrone:'NHÀ KHÁT VỌNG',kvwing:'NHÀ KHÁT VỌNG',kvfield:'NHÀ KHÁT VỌNG',kvside:'NHÀ KHÁT VỌNG',kvfoyer:'NHÀ KHÁT VỌNG',kvterrace:'NHÀ KHÁT VỌNG',kvyard:'NHÀ KHÁT VỌNG',kvroof:'NHÀ KHÁT VỌNG',h1front:'H1',glass:'A1',a1:'A1',campus:'A1',condao:'Sân Futsal',gatec:'Cổng C',nhaxe3:'Nhà để xe 3',caheo:'B1',foot:"B2",pair:"A2",east:"A8",west:"C1",...{"gateb": "Cổng B", "court": "B2", "store": "Cửa hàng tiện lợi", "b1": "B1", "b2": "B2", "b3": "B3", "b4": "B4", "b5": "B5", "arch": "B5", "full": "Cổng B", "tennis": "Cửa hàng tiện lợi", "balcony": "B1", "lane": "Cổng B"},plan:'A4',stand:'A4',garden:'A4',arcade:'H1',h2:'H2',futsal:'Sân Futsal',kv:'NHÀ KHÁT VỌNG'};
+const viewHours={...courtValues(()=>9.47),kvlake:14.7,kvdrone:9.2,kvwing:9.2,...Object.fromEntries(Object.keys({...bViews,...campusViews}).map(k=>[k,14.7])),buoitoi:18.3,b5dem:18.4,b1:15.63,b2:15.71,b3:15.79,b4:15.88,b5:15.7,store:15.61,court:15.85,balcony:15.6,lane:15.88,arch:15.86,"garden":10.9,"miniature":10.9,"arcade":10.7,"stand":14,"plan":11.5,"campus":14.7,"glass":14.7,"h1front":14.7,"a1":14.7,"futsal":11.5,"h2":14.7,"kv":9.2,"kvfield":9.2,"kvside":9.2,"kvfoyer":9.2,"kvterrace":9.2,"kvyard":9.2,"kvroof":9.2,"square":10.1,"model":10.5,"photo":10.7,"river":17.1};
+const entryViews={buoitoi:'Cửa hàng tiện lợi',b5dem:'B5',...courtValues(v=>v[3]),kvlake:'NHÀ KHÁT VỌNG',kvdrone:'NHÀ KHÁT VỌNG',kvwing:'NHÀ KHÁT VỌNG',kvfield:'NHÀ KHÁT VỌNG',kvside:'NHÀ KHÁT VỌNG',kvfoyer:'NHÀ KHÁT VỌNG',kvterrace:'NHÀ KHÁT VỌNG',kvyard:'NHÀ KHÁT VỌNG',kvroof:'NHÀ KHÁT VỌNG',h1front:'H1',glass:'A1',a1:'A1',campus:'A1',condao:'Sân Futsal',gatec:'Cổng C',nhaxe3:'Nhà để xe 3',caheo:'B1',foot:"B2",pair:"A2",east:"A8",west:"C1",...{"gateb": "Cổng B", "court": "B2", "store": "Cửa hàng tiện lợi", "b1": "B1", "b2": "B2", "b3": "B3", "b4": "B4", "b5": "B5", "arch": "B5", "full": "Cổng B", "tennis": "Cửa hàng tiện lợi", "balcony": "B1", "lane": "Cổng B"},plan:'A4',stand:'A4',garden:'A4',arcade:'H1',h2:'H2',futsal:'Sân Futsal',kv:'NHÀ KHÁT VỌNG'};
 let walkPreset=null,viewName='gate';
 // Preserve the focal length of the reference photos, including the
 // long-lens aerial shot. Free exploration uses the regular field of view.
-const h3Lens={...courtValues(v=>v[2]),kv:46,kvfield:38,kvside:53,kvfoyer:47.5,kvterrace:39,kvroof:36,kvlake:60.2,kvwing:45.8,kvdrone:26.5};
+const h3Lens={...courtValues(v=>v[2]),kv:35.5,kvfield:38,kvside:53,kvfoyer:47.5,kvterrace:39,kvroof:36,kvlake:60.2,kvwing:45.5,kvdrone:27.5};
 function useLens(fov){
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
 }
 function prepareView(name){
-  useLens(h3Lens[name]||46);
+  useLens(name==='condao'?(camera.aspect<.8?68:49):h3Lens[name]||46);
   viewName=name;
   controls.minDistance=Object.hasOwn(courtAngles,name)||name==='caheo'?3:15;
   walkPreset=REG.find(r=>r.n===entryViews[name])||null;
@@ -2313,6 +2335,12 @@ function prepareView(name){
 // prevents the off-axis pitch view from putting H3 outside the right edge.
 function framePreset(id,p,t){
   if(camera.aspect>=.8||['arcade','gateb','condao','gatec','caheo','nhaxe3'].includes(id))return;
+  // Frame the whole short gable and its steps, including on a portrait screen.
+  if(['court','store','b1','b2','b3','b4','b5','buoitoi','b5dem'].includes(id)){
+    const span=id==='court'?.508:id==='store'||id==='buoitoi'?.409:.465;
+    useLens(2*Math.atan(span/Math.max(.434,camera.aspect))/R);
+    return;
+  }
   if(Object.hasOwn(courtAngles,id)){
     if(id==='daya1'){p.set(11.88,1.89,26.35);t.set(28.39,6.8,15.64);useLens(65)}
     if(id==='hosen'){p.set(-1.82,1.72,-14.36);t.set(12,4.86,-18.81);useLens(72)}
@@ -2321,20 +2349,24 @@ function framePreset(id,p,t){
     if(id==='vuonhac'){p.set(-5.429,1.745,-23.17);t.set(4.021,2.633,-20.64);useLens(69)}
     if(id==='dongthap'){p.set(.05,2.06,5.872);t.set(5.32,1.37,-3.04);useLens(92)}
     if(id==='sanhh1')useLens(72);
+    if(['letraobang','daitan','banghoa','quacong','loihoclieu','honbo','hacsen','vienho','docsoi','doidien','vomxanh','daosen','toancanhh1','thamdo','ngoaitroi'].includes(id)){
+      const f=id==='letraobang'?.681:id==='daitan'?.476:.435;
+      useLens(2*Math.atan(f/Math.max(.468,camera.aspect))/R);
+    }
     return;
   }
   if(id==='kvdrone'){
     // Allow for narrow phones without losing the entire left stair core.
-    p.lerp(t,Math.min(0,1-.657/camera.aspect));return;
+    p.lerp(t,Math.min(0,1-.785/camera.aspect));return;
   }
   if(id==='kvlake'){
     const y=t.y;t.lerp(p,.19);t.y=y;return;
   }
-  if(id==='kvwing'){p.lerp(t,-.24);return}
+  if(id==='kvwing'){p.lerp(t,Math.min(0,1-.79/camera.aspect));return}
   if(id==='kv'||id==='kvfield'||id==='kvside'||id==='kvfoyer'){
     const angle=40*R,c=Math.cos(angle),s=Math.sin(angle);
     const at=(v,x,y,z)=>v.set(X(1542)+c*x-s*z,y,Z(380)+s*x+c*z);
-    if(id==='kv') {at(t,1.1,21.9,4);at(p,27,31,134)}
+    if(id==='kv') {at(t,.2,22,6);at(p,22,29,155)}
     if(id==='kvfield') {at(t,-9,21,3);at(p,45,58,164)}
     if(id==='kvside') {at(t,-18.8,23.6,1.22);at(p,-91,6,34)}
     if(id==='kvfoyer') {at(t,1.81,7.8,12);at(p,4.5,14.5,72)}
@@ -2379,7 +2411,7 @@ function person(shirt,pants,skin=0xe2b48c,hair=0x1d1b1a,pack=true){
 const UB=0x2356A7,UW=0xf6f7f9,BLK=0x16171a;
 const logoPatch=new THREE.MeshBasicMaterial({map:logoTex}),pleat=(()=>{const c=document.createElement('canvas');c.width=128;c.height=8;const k=c.getContext('2d');for(let i=0;i<16;i++){k.fillStyle=i%2?'#1c1d21':'#0d0e10';k.fillRect(i*8,0,8,8)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:t,roughness:.9})})();
 // Áo Khoa Ngoại ngữ (FLF): polo xanh dương, cổ + nẹp + viền tay cam, huy hiệu FLF ngực trái, chữ in trắng "FLF 2022" ngực phải, giày thể thao trắng
-const FB=0x1f84d4,FO=0xf47a20;
+const FLF_BLUE=0x1f84d4,FO=0xf47a20;
 const flfPatch=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const k=c.getContext('2d');k.fillStyle='#fff';k.beginPath();k.arc(128,128,126,0,7);k.fill();
   k.strokeStyle='#1d4f9c';k.lineWidth=26;k.beginPath();k.arc(128,128,108,0,7);k.stroke();k.fillStyle='#fff';k.font=`700 15px ${FF}`;k.textAlign='center';k.textBaseline='middle';
   const arc=(s,a0,a1,r,flip)=>{for(let i=0;i<s.length;i++){const a=a0+(a1-a0)*i/(s.length-1);k.save();k.translate(128+Math.cos(a)*r,128+Math.sin(a)*r);k.rotate(a+(flip?-Math.PI/2:Math.PI/2));k.fillText(s[i],0,0);k.restore()}};
@@ -2393,7 +2425,7 @@ const flfPrint=(()=>{const c=document.createElement('canvas');c.width=256;c.heig
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshBasicMaterial({map:t,transparent:true})})();
 function studentBox(fem,skin=0xe2b48c,hair=0x1d1b1a,pack=false,flf=false){
   const p=new THREE.Group(),add=(geo,c,x,y,z,par=p)=>{const o=new THREE.Mesh(geo,typeof c==='number'?MC(c):c);o.position.set(x,y,z);o.castShadow=true;par.add(o);return o};
-  const sw=fem?.42:.5,body=flf?FB:UW,trim=flf?FO:UB;
+  const sw=fem?.42:.5,body=flf?FLF_BLUE:UW,trim=flf?FO:UB;
   add(new THREE.BoxGeometry(sw,.6,.25),body,0,1.18,0);                                  // thân áo
   if(!flf)[-1,1].forEach(s=>add(new THREE.BoxGeometry(.075,.58,.255),UB,s*(sw/2-.03),1.17,0));    // mảng sườn xanh (áo trường)
   add(new THREE.CylinderGeometry(.12,.15,.08,12),trim,0,1.5,0);                          // cổ áo
@@ -2409,7 +2441,7 @@ function studentBox(fem,skin=0xe2b48c,hair=0x1d1b1a,pack=false,flf=false){
   else add(new THREE.BoxGeometry(sw-.02,.06,.255),0x111111,0,.87,0);                    // thắt lưng
   if(pack)add(new THREE.BoxGeometry(.34,.44,.16),0x1f2b45,0,1.2,-.21);
   const pv=(x,y)=>{const g=new THREE.Group();g.position.set(x,y,0);p.add(g);return g};
-  const arm=s=>{const g=pv(s*(sw/2+.07),1.45);add(new THREE.BoxGeometry(.14,.22,.16),flf?FB:UB,0,-.1,0,g);if(flf)add(new THREE.BoxGeometry(.145,.045,.165),FO,0,-.2,0,g);add(new THREE.BoxGeometry(.1,.42,.11),skin,0,-.42,0,g);return g};
+  const arm=s=>{const g=pv(s*(sw/2+.07),1.45);add(new THREE.BoxGeometry(.14,.22,.16),flf?FLF_BLUE:UB,0,-.1,0,g);if(flf)add(new THREE.BoxGeometry(.145,.045,.165),FO,0,-.2,0,g);add(new THREE.BoxGeometry(.1,.42,.11),skin,0,-.42,0,g);return g};
   const leg=s=>{const g=pv(s*.1,.84);if(fem)add(new THREE.BoxGeometry(.1,.76,.11),skin,0,-.42,0,g);else add(new THREE.BoxGeometry(.19,.8,.21),BLK,0,-.4,0,g);
     if(flf){add(new THREE.BoxGeometry(fem?.12:.17,.1,.29),0xf4f4f2,0,-.79,.04,g);add(new THREE.BoxGeometry(fem?.125:.175,.03,.3),0xdadada,0,-.835,.04,g)}   // giày thể thao trắng
     else add(new THREE.BoxGeometry(fem?.11:.17,.08,.27),0x0c0c0d,0,-.8,.04,g);return g};
@@ -2428,7 +2460,7 @@ function bakedGeo(name,pal,key){const k=name+'|'+key;if(CHG[k])return CHG[k];con
     const n=g.attributes.position.count,c=new Float32Array(n*3);for(let i=0;i<n;i++){c[i*3]=col.r;c[i*3+1]=col.g;c[i*3+2]=col.b}
     g.setAttribute('color',new THREE.BufferAttribute(c,3));geos.push(g)});
   const out=mergeGeometries(geos,false);geos.forEach(g=>g.dispose());return CHG[k]=out}
-const chPal=(flf,skin,hair)=>({Skin:skin,Hair:hair,Shirt:flf?FB:UW,Side:flf?FB:UB,Collar:flf?FO:UB,Placket:flf?FO:UW,SleeveMain:flf?FB:UB,Cuff:flf?FO:UB,
+const chPal=(flf,skin,hair)=>({Skin:skin,Hair:hair,Shirt:flf?FLF_BLUE:UW,Side:flf?FLF_BLUE:UB,Collar:flf?FO:UB,Placket:flf?FO:UW,SleeveMain:flf?FLF_BLUE:UB,Cuff:flf?FO:UB,
     Shoe:flf?0xf4f4f2:0x0c0c0d,Sole:flf?0xdadada:0x1a1a1a});
 function chPart(p,P,n,pal,key){const s=CH[P+n];let o;
   if(!s){o=new THREE.Group();o.userData.cn=n;p.add(o);return o}                                 // mẫu không có bộ phận này (vd. dây thẻ ở mẫu nhân vật chính)
@@ -2654,7 +2686,7 @@ const OUTFITS=[
   {id:'school',n:'Áo trường',d:'Polo trắng – xanh, logo DThU',c:[UW,UB]},
   {id:'youth',n:'Áo Đoàn',d:'Sơ mi xanh, logo Trường + huy hiệu Đoàn',c:[0x1241b0,0xd8262e]},
   {id:'association',n:'Áo Hội',d:'Sơ mi trắng, cà vạt Hội SV',c:[0xf5f4eb,0x12c4d1]},
-  {id:'flf',n:'Áo Khoa Ngoại ngữ',d:'Polo xanh – cam, logo FLF',c:[FB,FO]}];
+  {id:'flf',n:'Áo Khoa Ngoại ngữ',d:'Polo xanh – cam, logo FLF',c:[FLF_BLUE,FO]}];
 const outfitPal=(id,skin,hair)=>{if(id==='flf')return chPal(true,skin,hair);const b=chPal(false,skin,hair);if(id==='school')return b;
   const m=id==='youth'?0x1241b0:0xf5f4eb;return {...b,Shirt:m,Side:m,Collar:m,Placket:m,SleeveMain:m,Cuff:id==='youth'?0x0f3699:m}};
 const mkWARD=()=>(CH&&me.levels&&me.levels[0].object.userData.P)?(()=>{
@@ -3047,7 +3079,7 @@ function stepNpc(n,dt){const p=n.p,o=p.position;
   const t=n.path[n.pi],dx=t.x-o.x,dz=t.z-o.z,d=Math.hypot(dx,dz);
   if(d<.5){if(++n.pi>=n.path.length){n.path=null;n.wait=1+Math.random()*4}return}
   const st=Math.min(d,n.s*dt);o.x+=dx/d*st;o.z+=dz/d*st;const ax=o.x,az=o.z;
-  for(let k=0;k<2;k++)colNear(o.x,o.z).forEach(c=>{const q=pushOut(c,o.x,o.z,.4);if(q){o.x+=q[0];o.z+=q[1]}});
+  for(let k=0;k<2;k++)colNear(o.x,o.z).forEach(c=>{const q=pushOut(c,o.x,o.z,c.walkRadius??.4);if(q){o.x+=q[0];o.z+=q[1]}});
   if(Math.hypot(o.x-ax,o.z-az)>.02){if((n.stuck+=dt)>1)n.path=null}else n.stuck=Math.max(0,n.stuck-dt*.5); // bị kẹt thì tìm đường mới
   let da=Math.atan2(dx,dz)-p.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));p.rotation.y+=da*Math.min(1,dt*8); // quay người mượt khi rẽ
   n.w+=dt*n.s*3;limbs(p,Math.sin(n.w)*.8)}
@@ -3103,7 +3135,7 @@ function setWalk(on,noTween,fromGate=false,stamp=null){
 // A player-triggered walk, using normal movement, collision, pause and cancel.
 // An independent look track follows the landmarks while the path stays straight.
 const promenadeAngles=[
-  [-102,190,10],[-100,181,10],[-96,99,2],[-91,100,1],[-86,125,3],[-81,101,2],
+  [-102,180,12],[-100,175,10],[-96,99,2],[-91,100,1],[-86,125,3],[-81,101,2],
   [-76.8,111,3],[-73.7,147,4],[-70.4,163,5],[-67.8,164,6],[-64,137,9],
   [-62,144,11],[-58.6,165,21],[-56.4,141,10],[-53,100,2],[-48,113,5],
   [-44,99,1],[-40,131,0],[-36.8,167,-4],[-35,157,-4],[-31,95,0],[-21,82,1],
@@ -3229,7 +3261,7 @@ function stepOnFoot(dt){
     o.x+=mx/ml*sp*dt;o.z+=mz/ml*sp*dt;
     let da=Math.atan2(mx,mz)-me.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));me.rotation.y+=da*(1-Math.exp(-dt*15));
     walkT+=dt*(5+sp*1.05);limbs(me,Math.sin(walkT)*Math.min(.9,sp*.15))}else{stride=0;limbs(me,0)}
-  for(let k=0;k<2;k++)colNear(o.x,o.z).forEach(c=>{if(!colOn(c))return;const q=pushOut(c,o.x,o.z,.4);if(q){o.x+=q[0];o.z+=q[1]}});
+  for(let k=0;k<2;k++)colNear(o.x,o.z).forEach(c=>{if(!colOn(c))return;const q=pushOut(c,o.x,o.z,c.walkRadius??.4);if(q){o.x+=q[0];o.z+=q[1]}});
   if(walkWall(o.x,o.z,JB.gt)){if(!walkWall(o.x,oz,JB.gt))o.z=oz;else if(!walkWall(ox,o.z,JB.gt))o.x=ox;else{o.x=ox;o.z=oz}}
   o.x=Math.max(-300,Math.min(300,o.x));o.z=Math.max(-140,Math.min(118,o.z));
   JB.v-=16*dt;JB.y=Math.max(0,JB.y+JB.v*dt);if(JB.y===0&&JB.v<0)JB.v=0;                              // trọng lực ~16 m/s² (nhảy cao ~0,85 m)
@@ -3815,10 +3847,10 @@ let updateFpsDisplay=()=>{};
   };
   applyGfx();applySens();applyVol();ui();
   window.__settings=ST;})();
-// Open on the A1 gallery unless the link requests another stop.
+// The offline edition opens in front of H1.
 {
   const route=new URLSearchParams(location.search).get('view');
-  const initial=Object.hasOwn(V,route)?route:'daya1';
+  const initial=Object.hasOwn(V,route)?route:window.campusFiles?'letraobang':'daya1';
   prepareView(initial);
   const [position,target]=V[initial];
   camera.position.set(...position);
@@ -4200,6 +4232,8 @@ renderer.setAnimationLoop(now=>{
   fdtE+=(fdt-fdtE)*.15;
   perfStep(dt);
   stepGateC(walk?me.position:null,fdt);
+  moveEntry(walk?me.position:null,fdt);
+  stepH3(walk?me.position:null,fdt);
   // Smooth Sensitivity: quán tính camera (damping) và các cú bay camera tính theo thời gian thật → máy 30 FPS không bị "ì", 120 FPS không bị "trơn"
   const SM=window.__settings&&window.__settings.smooth,lk=SM?1-Math.pow(.95,fdtE*60):.05;controls.dampingFactor=SM?Math.min(.5,1-Math.pow(.92,fdtE*60)):.05;
   if(tw){camera.position.lerp(tw.p,lk);controls.target.lerp(tw.t,lk);if(camera.position.distanceTo(tw.p)<.3)tw=null}
@@ -4238,9 +4272,10 @@ renderer.setAnimationLoop(now=>{
   if(!walk&&viewName==='kvdrone'&&controls.enabled){
     const [x,y,z]=V.kvdrone[0];
     const r=Math.hypot(camera.position.x-x,camera.position.y-y,camera.position.z-z);
-    camera.rotateZ(.066*(1-THREE.MathUtils.smoothstep(r,4,32)));
+    camera.rotateZ(.02*(1-THREE.MathUtils.smoothstep(r,4,32)));
   }
-  landscape.update(camera,t);
+  bSun(camera.position,hemi,sun,courtyardFill,renderer,hour,THREE.MathUtils.smoothstep(SUN_EL,-.18,.32),SUN_EL,sky,scene);
+  landscape.update(camera,t);if(Math.abs(camera.position.x-5)<39&&Math.abs(camera.position.z+19)<39)westPool(t);
   updatePostmarks(camera,t,walk&&!PK.on,SUN_EL<.08,play.got,window.__gfx.low);
   play.refresh(t);
   updateFence(camera);
@@ -4253,7 +4288,7 @@ renderer.setAnimationLoop(now=>{
     const close = camera.position.y<6 && distance<55;
     if(close){
       lightPosition.copy(camera.position).lerp(controls.target,Math.min(.5,10/Math.max(1,distance)));
-      focusShadows(lightPosition,43);
+      focusShadows(lightPosition,camera.position.x<-5&&camera.position.x>-55&&Math.abs(camera.position.z-6)<78?29:43);
     }else focusShadows(controls.target,distance>180?365:distance>65?145:76);
     renderer.shadowMap.needsUpdate=true;
     shadowTime=t;

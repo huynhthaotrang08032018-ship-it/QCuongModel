@@ -1,6 +1,7 @@
+import {signGeometry} from './khat-vong.js';
 import * as T from 'three';
 import {batches,attach,map,face,disc,letter,spot,star,plank,gradient,badge,slab,pi} from './court-craft.js';
-import {signGeometry} from './khat-vong.js';
+import {gardenSign} from './h1-letters.js';
 const white=0xf8f7ef,steel=0x879298,blue=0x1467b6,ink='#114274',red='#cb2435';
 
 function vertical(logo){
@@ -201,8 +202,8 @@ export function welcome(root,logo,colliders){
   const s=new T.Shape();s.moveTo(b,0);s.absarc(0,0,b,0,pi,false);s.lineTo(-a,0);s.absarc(0,0,a,pi,0,true);s.closePath();
   return slab(g,s,0,0,z,d,col);
  }
- arc(r,edge,.39,0,white);arc(r+.042,edge-.043,.035,.201,0x138ed7);
- arc(r+.306,edge-.046,.041,.222,0x1153b4);arc(r+.267,r+.313,.03,.237,white);
+ arc(r,edge,.39,0,white);arc(r+.042,edge-.043,.035,.201,0x2bb8de);
+ arc(r+.306,edge-.046,.041,.222,0x197cca);arc(r+.267,r+.313,.03,.237,white);
  for(let i=0;i<11;i++){
   const a=(i+.47)*pi/11;
   ball(3.737*Math.cos(a),3.737*Math.sin(a),.262,.147,.147,.017,0,white);
@@ -232,7 +233,7 @@ export function welcome(root,logo,colliders){
   });
   const wingArt=face(g,side*5.18,1.508,.187,2.315,3.012,tex,0,true);wingArt.scale.x=side;
   colliders.push({x:14.55,z:.44+side*4.9,hw:.22,hd:1.448,r:0});
-  const pt=t=>[side*(1.75+5.65*t),3.691*(1-t)+.14*t-.39*Math.sin(pi*t),.371+2.47*t];
+  const pt=t=>[side*(1.79+4.88*t),3.714*(1-t)+.31*t-.374*Math.sin(pi*t),.369+(side<0?4.985:2.47)*t];
   beam(pt(0),pt(.45),.01,steel);beam(pt(.45),pt(1),.01,steel);
   for(let k=1;k<23;k++){
    const t=k/23,[x,y,z]=pt(t);
@@ -241,37 +242,7 @@ export function welcome(root,logo,colliders){
   }
  }
  finish();
- const m=new T.Group();m.name='Sen hồng và chữ nổi Đồng Tháp';root.add(m);m.position.set(1.23,.21,-3.064);
- const {box:bx,ball:oval,finish:end}=batches(m);
- // Use a height-based paint band so a long triangle in a curved glyph
- // cannot interpolate the blue stripes diagonally across the front face.
- const band=map(8,512,c=>{
-  c.fillStyle='#f8f7ef';c.fillRect(0,0,8,512);
-  c.fillStyle='#076fca';for(const [y,h] of [[281,9],[306,14],[344,168]])c.fillRect(0,y,8,h);
- });
- function type(word,x,width,height){
-  const geom=signGeometry(word,width,height,.259,43);
-  const pos=geom.attributes.position,uv=geom.attributes.uv;
-  for(let i=0;i<pos.count;i++)uv.setXY(i,.5,(pos.getY(i)+height/2)/1.635);
-  attach(m,geom,new T.MeshStandardMaterial({map:band,roughness:.64}),x,.068+height/2,0);
- }
- bx(5.65,.032,0,11.56,.064,.477,0,white);
- type('I',.13,.26,1.18);type('ĐỒNG THÁP',6.04,7.748,1.62);
- const heart=new T.Shape();heart.moveTo(0,0);heart.bezierCurveTo(-1.87,1.48,-.38,1.809,0,1.126);heart.bezierCurveTo(.38,1.809,1.87,1.48,0,0);
- slab(m,heart,1.197,.068,0,.292,0xe6293a);
- for(const k of [-1,0,1]){
-  oval(10.731+k*.44,1.46,-.042,.353,k?.65:.811,.175,0,k?0xeb648c:0xff88ac,0,-k*.44);
- }
- oval(10.731,1.368,.078,.607,.627,.158,0,0xffe6ef);
- for(const s of [-1,1]){
-  oval(10.731+s*.24,1.488,.239,.081,.124,.051,0,0x202235);
-  oval(10.702+s*.24,1.539,.291,.028,.041,.012,0,white);
-  oval(10.731+s*.439,1.277,.219,.067,.041,.03,0,0xff7886);
-  oval(10.731+s*.554,.652,.189,.142,.184,.119,0,white);
- }
- oval(10.731,1.23,.24,.111,.079,.033,0,0xc1253b);
- disc(m,10.731,.612,.287,.581,logo);end();
- colliders.push({x:6.887,z:-3.064,hw:5.78,hd:.241,r:0});
+ gardenSign(root,logo,colliders);
 }
 
 // Green mesh shelter and the truss visible at the near end of A1.

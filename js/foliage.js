@@ -97,6 +97,7 @@ export function bark(T) {
 import {crownFit} from './garden-spacing.js';
 export function growTrees({T,batch,trees,X,Z,rnd,wind,MOBILE,layout}) {
   let fit;
+  const nextTree=evergreenB(T,batch,wind,MOBILE);
   const material=bark(T);
   const base=batch(new T.CylinderGeometry(.76,1,1,9),material,{cast:true,name:'Gốc cây'});
   const paint=batch(new T.CylinderGeometry(.86,1,1,9),new T.MeshStandardMaterial({
@@ -119,6 +120,17 @@ export function growTrees({T,batch,trees,X,Z,rnd,wind,MOBILE,layout}) {
   for(const [idx,[px,py,size,kind]] of trees.entries()){
     fit=crownFit(layout[idx]);
     const x=X(px),z=Z(py),cypress=kind==='cypress',angle=rnd()*6.28;
+    if(x< -5.4 && x> -39 && z> -67 && z<78 && kind!=='cypress'){
+      nextTree(layout[idx],size,fit);
+      // Keep the existing deterministic layout outside the B courts.
+      const arms=kind==='flame'?7:kind==='rain'?5:6;
+      rnd();rnd();rnd();rnd();rnd();
+      for(let i=0;i<=arms;i++){
+        rnd();if(i<arms){rnd();rnd()}rnd();rnd();
+        for(let j=0;j<(i===arms?5:4);j++){rnd();rnd();rnd();if(j!==3)rnd();rnd()}
+      }
+      continue;
+    }
     const narrow=kind==='shade';
     // Compact specimens in tight planters have shorter trunks, too.
     const height=Math.min(1,.55+layout[idx].radius/layout[idx].ideal*.92);
@@ -276,4 +288,62 @@ export function courtyardPlanting(T,batch,wind,trees,plan,layout){
     litter(x,.205+rand()*.008,v,.023+rand()*.044,1,.016+rand()*.016,j,
        [0x9d6537,0x987231,0xbba367,0x8f8d40][j%4],.06,.023);
   }
+}
+// The trunks use the surveyed tree locations and the same radial clearances
+// as the paths. Every twig and leaf spray is collected by crownFit.
+function evergreenB(T,batch,wind,mobile){
+ const up=new T.Vector3(0,1,0),drum=new T.CylinderGeometry(.79,1,1,9,1,true);
+ const material=bark(T),trunk=batch(drum,material,{name:'Thân cây dãy B',cell:80,cast:true});
+ const wood=batch(new T.CylinderGeometry(.49,1,1,6,1,true),material,{name:'Cành nhỏ dãy B',cell:55,cast:true});
+ const geom=new T.PlaneGeometry(1,1,2,2),vert=geom.attributes.position;
+ for(let i=0;i<vert.count;i++)vert.setZ(i,.19-.69*(vert.getX(i)**2+vert.getY(i)**2));
+ const foliage=livingLeaves(T,'leaf',wind);
+ foliage.alphaTest=.4;
+ const cluster=batch(geom,foliage,{name:'Tán cây dãy B',leaves:true,cell:39,cast:true});
+ return (plant,scale,fit)=>{
+   const {x,z,radius:r}=plant;
+   const rand=randomSource((1278+Math.round(x*71+z*817))>>>0);
+   const southern=z>52&&x<-25;
+   const tall=plant.kind==='shade',verge=x>-10;
+   const ht=(tall?7.27:5.87)*scale*(.93+.15*rand()),rad=Math.min(5.87,r);
+   const R=Math.min(.336,(tall?.146:.204)*scale),variety=rand();
+   const tint=variety<.33?0x91989a:variety<.66?0x999e88:0xa5afa3;
+   const pt=(u,y,v)=>new T.Vector3(x+u,y,z+v);
+   function limb(base,end,width,major=false){
+     const delta=end.clone().sub(base),mid=base.clone().lerp(end,.5);
+     (major?trunk:wood)(mid.x,mid.y,mid.z,width,delta.length()+width*.3,width,
+       new T.Quaternion().setFromUnitVectors(up,delta.normalize()),tint,0,0,major?null:fit);
+   }
+   const sin=Math.sin,cos=Math.cos,aa=rand()*6.28;
+   const entry=pt(0,.28,0),knee=pt(.067*sin(aa),ht*.226,.097*cos(aa));
+   const fork=pt(.18*sin(aa),ht*(tall?.46:.351),.16*cos(aa));
+   limb(pt(0,0,0),entry,R*1.46,true);limb(entry,knee,R*1.08,true);limb(knee,fork,R*.9,true);
+   for(let j=0;j<6;j++){
+     const a=aa+j*1.047;
+     limb(pt(.445*sin(a),.181,.445*cos(a)),entry.clone().lerp(knee,rand()*.17+.012),R*.43,true);
+   }
+   // Two irregular tiers and a lighter crown. Keep the opening below the
+   // canopy clear so the address signs remain legible from the opposite kerb.
+   for(let j=0;j<10;j++){
+     const a=aa+j*2.4+rand()*.4,dist=rad*(.56+.16*rand())*(j===9?.23:j>6?.67:1);
+     const reach=j<6?ht*(.622+rand()*.157):ht*(.812+rand()*.124);
+     const coord=(ang,d,y)=>pt(d*sin(ang),y,d*cos(ang));
+     const start=fork.clone().lerp(knee,.23*rand());
+     const elbow=coord(a+.35*rand(),dist*.39,reach*.738),main=coord(a,dist*.738,reach*.887);
+     limb(start,elbow,R*(.36+rand()*.25));limb(elbow,main,R*.33);
+     for(let k=-1;k<2;k++){
+       const theta=a+.279*k,foot=coord(theta,dist*(.93+.2*rand()),reach+rand()*.43);
+       limb(main,foot,R*.17);
+       const w=(1.83+rand()*.86)*Math.min(1.55,rad*.36+.37);
+       for(let l=0;l<(mobile?2:3);l++){
+         const v=theta+l*2.06+.7*rand(),c=foot.clone();
+         c.x+=sin(v)*w*.148;c.z+=cos(v)*w*.148;c.y+=w*(rand()-.48)*.288;
+         const light=.694+.59*(j>5?1:.32)+.228*rand();
+         const leaf=new T.Color().setRGB((.384+.141*variety)*light,(.449+.095*variety)*light,(.531+.176*rand())*light);
+         cluster(c.x,c.y,c.z,w,w*(.68+rand()*.22),w*.91,v,leaf,rand()*1.58-.74,rand()*1.16-.58,fit);
+       }
+     }
+   }
+   fit.finish();
+ };
 }

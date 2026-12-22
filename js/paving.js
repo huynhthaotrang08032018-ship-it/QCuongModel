@@ -47,6 +47,17 @@ export function buildPaving({THREE:T,scene,rowPlan,ROADS,RFLAT,RD,S,X,Z,MOBILE,s
     vec3 worn=texture2D(map,mat2(.43,.21,-.21,.43)*vMapUv).rgb;
     float dust=texture2D(map,vMapUv*.122+vec2(.2,.4)).r;
     diffuseColor.rgb *= (aggregate.rgb*.80+worn*.20)*clamp(.79+dust*3.7,.8,1.35);
+    // Aged, sun-bleached aggregate along the road between B1 and B5.
+    vec2 road=vMapUv*4.6;
+    float lane=abs(road.x+12.7);
+    float strip=(1.-smoothstep(3.65,4.3,lane))*(1.-smoothstep(64.,77.,abs(road.y+6.)));
+    float cracks=texture2D(map,road*vec2(.068,.028)).g;
+    float wear=1.-smoothstep(.02,.43,abs(abs(lane-1.85)-.78));
+    float lip=1.-smoothstep(.0,.32,abs(lane-3.55));
+    vec3 tar=mix(diffuseColor.rgb,vec3(.097,.092,.089),.43);
+    tar*=vec3(1.14,1.094,1.04)*(.91+clamp(cracks*2.3,.0,.32)-.069*wear-.25*lip);
+    diffuseColor.rgb=mix(diffuseColor.rgb,tar,strip);
+
     `);
   };
   surface('DThU_Vehicle_Roads',asphalt,.121,roadMaterial);
@@ -204,7 +215,7 @@ export function buildPaving({THREE:T,scene,rowPlan,ROADS,RFLAT,RD,S,X,Z,MOBILE,s
       for(let j=0;j<n;j++){
         const f=(j+.5)/n,a=x+(u-x)*f,b=y+(v-y)*f;
         const xx=X(a),zz=Z(b);
-        if(entrance(a,b))continue;
+        if(entrance(a,b)||(xx>14.583&&xx<27.88&&zz>-33.58&&zz<2.8)||(xx>-5.7&&xx<15&&((zz< -6.241&&zz> -10.88)||(zz< -27.6&&zz> -33.44))))continue;
         const h=street?.222:.203;
         block(xx,h/2,zz,pitch-.009,h,street?.226:.145,angle,curbColors[Math.floor(random()*5)]);
         if(!street)continue;

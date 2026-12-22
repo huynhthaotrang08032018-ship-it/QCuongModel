@@ -1,10 +1,11 @@
+import {pottery} from './b-details.js';
 import {crownLayout} from './garden-spacing.js';
-import {plan as kvPlan} from './khat-vong.js';
+import {plan as legacyPlan} from './khat-vong.js';
 import {palms} from './avenue-life.js';
 import {randomSource,instances,canvasMap} from './garden-utils.js';
 import {growTrees,livingLeaves,courtyardPlanting} from './foliage.js';
 
-export function plantCampus({THREE:T,scene,rowPlan,S,X,Z,insideCampus,campusOutline,
+export function plantCampus({THREE:T,scene,rowPlan,kvPlan=legacyPlan,S,X,Z,insideCampus,campusOutline,
   inField,blocked,colliders,paving,MOBILE,createTreeShadows}) {
   const root=new T.Group(),rnd=randomSource(216472);
   root.name='Cảnh quan Đại học Đồng Tháp';root.userData.noGround=true;scene.add(root);
@@ -268,12 +269,12 @@ export function plantCampus({THREE:T,scene,rowPlan,S,X,Z,insideCampus,campusOutl
     
     [-24.57,47.78,1.23,'shade'],[-27.78,35.83,1.33,'shade'],
     [-26.86,8.31,1.36,'shade'],
-    [-30.68,-16.72,1.28,'green'],
+    [-32.95,-14.08,1.086,'green'],
     [-24.36,-21.87,1.2,'shade'],[-29.68,-39.721,1.19,'cypress'],
     [-26.57,-42.35,1.24,'shade'],[-21.54,-41.28,1.38,'green'],
     [-25.73,-71.47,1.23,'rain'],
     [-6.52,59.2,1.4,'rain'],[-6.7,41.31,1.33,'green'],[-5.99,14.1,1.3,'rain'],
-    [-6.33,-2.18,1.5,'shade'],[-6.64,-19.28,1.28,'rain'],[-6.79,-35.73,1.34,'green']
+    [-6.33,-2.18,1.5,'shade'],[-6.64,-19.28,1.28,'rain'],[-5.776,-39.24,1.13,'green']
   ]){
     if(blocked(x,z,.51)||occupied.some(([a,b])=>Math.hypot(x-a,z-b)<1.54))continue;
     anchor(x,z,.31*size,.31*size);trees.push([toPx(x),toPy(z),size,kind]);
@@ -281,13 +282,15 @@ export function plantCampus({THREE:T,scene,rowPlan,S,X,Z,insideCampus,campusOutl
     solid(x,base+.034,z,1.38,.068,1.38,0,0x78854d);
     occupied.push([x,z,1.01]);
   }
-  for(const [x,z,v,kind] of [[6.25,-24.71,1.14,'shade'],[15.39,-7.29,1.26,'shade'],[3.16,-5.86,1.34,'rain'],
+  for(const [x,z,v,kind] of [[6.25,-24.71,1.14,'shade'],[-1.278,-15.897,.934,'green'],[14.014,-5.416,1.071,'shade'],[3.16,-5.86,1.34,'rain'],
    [9.57,-6.52,1.29,'green'],[20.57, -1.07,1.04,'shade'],[8.779,8.51,1.31,'green'],[14.69,17.143,1.04,'shade'],
    [28.13,17.99,.524,'green'],[34.09,17.97,.575,'shade'],[45.27,17.98,.521,'green'],[52.12,17.97,.56,'green'],[58.54,17.98,.53,'shade'],
    [21.82,30.19,1.105,'green'],[32.62,30.02,1.33,'green'],[52.08,30.28,1.29,'rain'],
    [68.15,31.11,1.275,'green']]){
    trees.push([toPx(x),toPy(z),v,kind]);anchor(x,z,.229*v,.229*v);occupied.push([x,z,v]);
   }
+  const potB=pottery(T,batch);
+  for(const pot of rowPlan.potsB)potB(...pot);
   const clearance=crownLayout(trees,palmPoints,X,Z,colliders);
   courtyardPlanting(T,batch,wind,rowPlan.planting,rowPlan,clearance);
   palms(scene,palmPoints,colliders,clearance.slice(trees.length));
@@ -347,7 +350,7 @@ export function plantCampus({THREE:T,scene,rowPlan,S,X,Z,insideCampus,campusOutl
   // The two planted squares are on the raised terrace of Khát Vọng.
   const alpha=Math.PI*40/180;
   for(const u of kvPlan.planting){
-    const front=kvPlan.F+kvPlan.PZ,bed=front-1.694;
+    const front=kvPlan.F+kvPlan.PZ,bed=front-(kvPlan.plantInset??1.694);
     const x=X(1542)+u*Math.cos(alpha)-bed*Math.sin(alpha);
     const z=Z(380)+u*Math.sin(alpha)+bed*Math.cos(alpha);
     for(let j=0;j<13;j++){

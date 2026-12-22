@@ -6,7 +6,7 @@ window.openExt=url=>{
 
 window.DTHULoad={
   completed:0,
-  total:22,
+  total:23,
   failures:[],
   update(){
     const percent=Math.floor(this.completed/this.total*100);
@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     window.DTHULoad.fail('Hãy chạy python -m http.server 3000 trong thư mục game, rồi mở http://localhost:3000.');
     return;
   }
-  import('./main.js?v=dthu-green-v2').catch(error=>{
+  import('./main.js?v=h1-sen-26').catch(error=>{
     console.error(error);
     if(!document.getElementById('loader').classList.contains('failed')){
       window.DTHULoad.fail('Không mở được khuôn viên. Hãy tải lại trang để thử lại.');

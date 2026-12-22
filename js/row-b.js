@@ -1,3 +1,4 @@
+import {courtSign,streetDetails,kiosk} from './b-details.js';
 // World coordinates in metres. From gate B the road runs north (-Z).
 // The end walls face the road (+X). Each court has its own local origin.
 import * as T from 'three';
@@ -17,8 +18,8 @@ panel.computeVertexNormals();
 const fabric=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.86});
 const wall=new T.MeshStandardMaterial({roughness:.82});
 const depth=45/7.6,half=102/7.6;
-export function buildRowB({scene,REG,reg,lbl,addCol,addWalk,logo,pickables}){
-  const art=makeGraphics(logo),materials=new Map();
+export function buildRowB({FB,scene,REG,reg,lbl,addCol,addWalk,logo,pickables}){
+  const potsB=[],art=makeGraphics(logo),materials=new Map();
   const house=n=>REG.find(r=>r.n==='B'+n);
   // Keep signs, paths, canopies, planting and contact shadows tied to the
   // building footprints, including the custom B1 mesh. All offsets are metres.
@@ -63,6 +64,10 @@ export function buildRowB({scene,REG,reg,lbl,addCol,addWalk,logo,pickables}){
       box(x,y,z-.065,w+r*2,h+r*2,.118,edge);plane(id,x,y,z,w,h);
     };
     function pot(x,z,s=1){
+      if(g.name.startsWith('B')||g.name.includes('Sân lưới')){
+        potsB.push([g.position.x+x*Math.cos(g.rotation.y)+z*Math.sin(g.rotation.y),g.position.z-x*Math.sin(g.rotation.y)+z*Math.cos(g.rotation.y),s]);
+        block(x,z,.74*s,.74*s);return;
+      }
       cup(x,.2+.256*s,z,.449*s,.5*s,.449*s,0,rust);
       cyl(x,.2+.5*s,z,.475*s,.07*s,0xc76e48);
       for(let i=0;i<9;i++){
@@ -192,7 +197,12 @@ export function buildRowB({scene,REG,reg,lbl,addCol,addWalk,logo,pickables}){
       }
       // Fascia tiles are visible from the street even at a shallow angle.
       for(const s of [-1,1]){
-        plane('roof',s*(L+.759),H+.41,1,2*D+3.541,.314,s*PI/2,0,7.54,.282);
+        const width=2*D+3.541;
+        for(let t=0;t<3;t++){
+          plane('roof',s*(L+.766-t*.037),H+.362+t*.13,1,width-.12*t,.159,s*PI/2,-.264,7.54,.164);
+          box(s*(L+.756-t*.037),H+.295+t*.13,1,.043,.028,width-.12*t,0x692f23);
+        }
+        for(const j of [-1,1])box(s*(L+.704),H+.003,1+j*(width/2-.04),.082,.361,.094,0xcac8bc);
       }
     }
     if(stair){
@@ -222,6 +232,11 @@ export function buildRowB({scene,REG,reg,lbl,addCol,addWalk,logo,pickables}){
           for(let j=0;j<11;j++){
             const top=u+(v-u)*(j+(u>v?0:1))/11;
             box(start+(j+.5)*run/11,top-.139,z,run/11+.006,.278,1.47,trim);
+          }
+          // Rounded nosing and the underside of the metal rail.
+          for(let j=0;j<11;j++){
+            const t=u+(v-u)*(j+(u>v?0:1))/11;
+            box(start+(j+(u>v?.969:.031))*run/11,t-.012,z,.044,.033,1.458,0xa69f94);
           }
           // Continuous concrete soffit below the eleven treads.
           box(mid,(u+v)*.5-.268,z,Math.hypot(run,F/2)+.089,.202,1.528,0xd5d4cb,0,Math.atan2(v-u,run));
@@ -292,6 +307,7 @@ export function buildRowB({scene,REG,reg,lbl,addCol,addWalk,logo,pickables}){
     for(let j=0;j<rows;j++){
       const y=.44+j*.42;
       a.box(x,y,z,length,.064,.43,trim);
+      if(length<5.2){kiosk(a,x,y,z,length,j);continue}
       for(let k=0;k<Math.floor(length/.216);k++){
         a.box(x-length/2+.123+k*.216,y+.168,z,.177,.266,.212,colors[(j*5+Math.floor(k/2))%7]);
         a.box(x-length/2+.123+k*.216,y+.191,z+.11,.143,.062,.012,white);
@@ -303,6 +319,7 @@ export function buildRowB({scene,REG,reg,lbl,addCol,addWalk,logo,pickables}){
     const r=house(i),g=origin('B'+i+' · mặt đường',east,r.z,PI/2,r);
     r.entry={x:-18.9,z:r.z};r.entryYaw=PI/2;
     const a=kit(g),{box,plane,board,cyl,block,pot}=a;
+    streetDetails(i,a);
     const plaque=(x,y,z)=>board('plaque|B'+i,x,y,z,1.056,.947,trim,.026);
     const marquee=(x,z,w,d)=>{
       box(x,3.336,z-d/2,w,.174,d,0xb4b9b5);cyl(x,3.342,z,.137,w,0xabaeb0,PI/2);
@@ -320,7 +337,7 @@ export function buildRowB({scene,REG,reg,lbl,addCol,addWalk,logo,pickables}){
         for(let j=0;j<5;j++)box(x,4.09+j*1.328,.108,.134,.059,.108,0x78888c);
       }
     }
-    if(i===1||i===2||i===3){
+    if((i===1&&!FB)||i===2||i===3){
       const h=i===3?4.29:3.681;
       for(const x of [-5.28,5.34]){
         cyl(x,5.69,.111,.038,10.25,steel);
@@ -370,6 +387,7 @@ export function buildRowB({scene,REG,reg,lbl,addCol,addWalk,logo,pickables}){
       }
     }
     if(i===1){
+      if(!FB){
       // The original detailed B1 mesh also contains an older printed banner.
       r.obj.traverse(m=>{if(['Billboard','Frame','SignB1','SignBand'].includes(m.material?.name))m.visible=false});
       board('football',1.081,7.238,.385,9.232,5.73,0x594e43,.071);plaque(-4.878,3.55,.41);
@@ -378,7 +396,7 @@ export function buildRowB({scene,REG,reg,lbl,addCol,addWalk,logo,pickables}){
       for(const k of [-1,1])box(1+3.32*k,1.77,.46,.48,3.27,1.01,stone);
       board('line|THƯỜNG TRỰC BAN TƯ VẤN SINH VIÊN|#dfd9ca|#614021',1,3.04,.62,5.986,.417,stone);
       marquee(1,2.18,7.72,2.06);block(1,.36,7.22,.66);
-      box(1,.221,1.226,7.56,.058,1.73,0x4c8330);
+      box(1,.221,1.226,7.56,.058,1.73,0x40682c);
       // Banner, blue striped shades and tiles along the south colonnade.
       for(let k=0;k<7;k++){
         const u=-1.94-k*3.82;
@@ -390,6 +408,7 @@ export function buildRowB({scene,REG,reg,lbl,addCol,addWalk,logo,pickables}){
         box(-6.307,3.238,u,.93,.121,3.85,red,0,.32);
       }
       plane('line|TRUNG TÂM DỊCH VỤ LỮ HÀNH - TRẢI NGHIỆM GIÁO DỤC|#f7f4e9|#173c86',-6.104,2.78,-12.92,14.8,.607,-PI/2);
+      }
       board('motto',-8.49,3.628,1.442,5.03,.79,blue);
       for(const t of [-1,1]){
         const x=-8.49+t*2.49;
@@ -417,7 +436,7 @@ export function buildRowB({scene,REG,reg,lbl,addCol,addWalk,logo,pickables}){
       box(letters,.316,3.29,6.748,.23,1.54,0x9e9b8c);
       box(letters,.449,3.29,6.952,.144,1.58,0xf1ede2);
       box(letters,.315,2.17,7.53,.239,1.65,0x426731);
-      for(let k=0;k<5;k++)plane('love',letters,1.089,3.52-.031*k,6.46,1.496);
+      courtSign(g,letters);
       block(letters,2.85,6.89,2.21);
       pot(letters+4.077,3.25,1.15);barrier(a,letters+5.9,1.05,2.36);
     }
@@ -430,14 +449,14 @@ export function buildRowB({scene,REG,reg,lbl,addCol,addWalk,logo,pickables}){
         box(u,1.56,.489,2.952,2.642,.145,ink);
         for(const s of [-1,1]){
           box(u+s*.71,1.64,.578,1.38,2.409,.055,0x223b48);
-          box(u+s*.143,1.42,.648,.044,.698,.079,0xcaa765);
+
           box(u+s*.71,1.248,.615,1.418,.058,.018,0x9eac9d);
           box(u+s*.71,2.378,.615,1.418,.046,.018,steel);
         }
       }
       board('line|PHÒNG TRUYỀN THỐNG|#e3ded3|#715030',-1.374,3.03,.575,4.03,.435,stone,.022);
       plane('relief',4.045,1.977,.18,3.49,3.603);
-      box(-1.262,.228,1.129,7.284,.065,1.707,0x3a7434);block(-1.262,.337,7.321,.606);
+      box(-1.262,.228,1.129,7.284,.065,1.707,0x2b5a31);block(-1.262,.337,7.321,.606);
       for(const u of [-4.467,5.491])box(u,4.188,.312,.477,.229,.284,ink,.35);
       pot(7.782,1.757,1.33);
       for(const side of [-1,1]){
@@ -726,6 +745,6 @@ export function buildRowB({scene,REG,reg,lbl,addCol,addWalk,logo,pickables}){
     }
     a.end();
   }
-  const promenade=buildFutsalWalk({scene,reg,lbl,kit,origin,scooter,shelter,addWalk,b1,xRow,house});
-  return {centers,xRow,east,shopZ,parkingZ,letters,planting,...promenade};
+  const promenade=buildFutsalWalk({FB,scene,reg,lbl,kit,origin,scooter,shelter,addWalk,b1,xRow,house});
+  return {potsB,centers,xRow,east,shopZ,parkingZ,letters,planting,...promenade};
 }

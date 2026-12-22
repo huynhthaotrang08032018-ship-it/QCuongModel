@@ -47,18 +47,18 @@ figure{isolation:isolate}figure span{bottom:10px;top:auto}#divider{pointer-event
 <nav id="tabs" aria-label="Chọn vị trí"></nav>
 <p id="guide">Kéo vạch trắng để so sánh bản trước ở bên trái với bản mới ở bên phải.</p>
 <figure id="scene">
-<img id="photo" src="bird.jpg" alt="Nhà Khát Vọng bản mới">
+<img id="photo" src="galleries.jpg" alt="Nhà Khát Vọng bản mới">
 <div id="compare">
-<img id="old" src="bird-cu.jpg" alt="Nhà Khát Vọng bản trước">
+<img id="old" src="galleries-cu.jpg" alt="Nhà Khát Vọng bản trước">
 <span id="before">Bản trước</span><span id="after">Bản mới</span>
 <div id="divider"></div>
 <input id="split" type="range" min="0" max="100" value="50" aria-label="Phần ảnh của bản trước">
 </div>
 </figure>
-<footer><div id="caption" aria-live="polite"></div><a id="full" href="bird.jpg">Mở ảnh game</a></footer>
+<footer><div id="caption" aria-live="polite"></div><a id="full" href="galleries.jpg">Mở ảnh game</a></footer>
 </main>
 <script>
-const photos=[["Từ trên cao", "bird", "kvdrone", "Tháp trái nhô ra trước sảnh. Từ đây có thể nhìn rõ góc giao giữa hai khối, mái sân thượng và hai giàn chữ ở hai phía.", 325, 437, true], ["Cánh trái", "galleries", "kvwing", "Các hành lang chạy dọc mặt trong của cánh trái. Dãy ô hẹp nằm ở đầu hồi, ngay dưới huy hiệu.", 1097, 756, true], ["Chính diện", "face", "kv", "Biển tên NHÀ KHÁT VỌNG ở đầu hồi trái. Hàng chữ lớn ĐẠI HỌC ĐỒNG THÁP nằm trên mái khối chính.", 1097, 756, true], ["Từ hồ", "lake2", "kvlake", "Nhìn lên từ Hồ Con Rùa. Vị trí máy ảnh và kích thước của công trình được ước lượng theo ảnh chụp.", 1097, 954, true], ["Trên mái", "signage", "kvroof", "Có thể nhìn xuyên qua phần lan can trên cùng. Huy hiệu tròn đứng trên khối thang, tách riêng khỏi giàn chữ.", 1097, 756, true], ["Sảnh", "steps", "kvfoyer", "Bậc giữa hai bồn cây dẫn tới mái đón khung thép. Trong game, chọn Khám phá và đi vào sảnh để dùng thang máy.", 1097, 756, true], ["Phía sân bóng", "long", "kvside", "Các ô cửa theo chiều dọc tường bên. Hàng cửa ngoài cùng hẹp hơn ba hàng ở giữa.", 1097, 756, true]];
+const photos=[["Cánh trái", "galleries", "kvwing", "Cánh trái nhô 9,4 m so với mặt chính trong mô hình. Hành lang thu hẹp dần về phía đầu hồi có huy hiệu. Kích thước được ước lượng theo ảnh.", 1200, 750, true], ["Từ trên cao", "bird", "kvdrone", "Tháp trái nhô ra trước sảnh. Từ đây có thể nhìn rõ góc giao giữa hai khối, mái sân thượng và hai giàn chữ ở hai phía.", 1200, 750, true], ["Chính diện", "face", "kv", "Biển tên NHÀ KHÁT VỌNG ở đầu hồi trái. Hàng chữ lớn ĐẠI HỌC ĐỒNG THÁP nằm trên mái khối chính.", 1200, 750, true], ["Từ hồ", "lake2", "kvlake", "Nhìn lên từ Hồ Con Rùa. Vị trí máy ảnh và kích thước của công trình được ước lượng theo ảnh chụp.", 1200, 750, true], ["Trên mái", "signage", "kvroof", "Có thể nhìn xuyên qua phần lan can trên cùng. Huy hiệu tròn đứng trên khối thang, tách riêng khỏi giàn chữ.", 1200, 750, true], ["Sảnh", "steps", "kvfoyer", "Bậc giữa hai bồn cây dẫn tới mái đón khung thép. Trong game, chọn Khám phá và đi vào sảnh để dùng thang máy.", 1200, 750, true], ["Phía sân bóng", "long", "kvside", "Các ô cửa theo chiều dọc tường bên. Hàng cửa ngoài cùng hẹp hơn ba hàng ở giữa.", 1200, 750, true], ["Hành lang", "gallery-close", "kvterrace", "Ở mặt trong cánh trái, các cửa mở về phía hành lang có lan can đen. Khối đối diện có các lô gia sâu và màn hình xanh.", 1200, 750, true]];
 const el=id=>document.getElementById(id);
 if(location.protocol==='file:')document.querySelector('header nav').hidden=true;
 function split(){
@@ -70,7 +70,7 @@ function split(){
 function show(i){
  const [title,key,view,text,w,h,compare]=photos[i];
  el('scene').style.aspectRatio=w+'/'+h;el('scene').style.width='min(100%, max(288px, calc((100dvh - 275px) * '+w/h+')))';
- el('compare').hidden=!compare;el('split').value=i===0?8:50;
+ el('compare').hidden=!compare;el('split').value=i===0?10:50;
  el('guide').textContent=compare?'Kéo vạch trắng để so sánh bản trước ở bên trái với bản mới ở bên phải.':'Góc nhìn bổ sung trong game, dựng theo sa bàn và ảnh thực tế.';
  el('photo').src=el('full').href=''+key+'.jpg';
  el('photo').alt=title+' · Bản mới';

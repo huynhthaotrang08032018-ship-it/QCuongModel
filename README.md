@@ -12,6 +12,50 @@ python -m http.server 3000
 
 Mở [http://localhost:3000](http://localhost:3000) bằng trình duyệt có WebGL 2. Three.js và phông chữ đã đi kèm gói. Có thể đưa nguyên thư mục lên dịch vụ lưu trữ web tĩnh.
 
+## Sân trước H1
+
+[Mở sân lễ trao bằng](?view=letraobang) · [Hồ sen và hòn non bộ](?view=honbo) · [Qua cổng chào](?view=quacong) · [Đối chiếu trước và sau](san-h1/)
+
+Bấm **Khám phá** để đi bộ. Từ sân có thể vào sảnh theo thảm đỏ, đi lên dốc lát sỏi ở hai bên hoặc vòng qua hồ về Trung tâm Học liệu.
+
+Các cảnh được dựng trong Three.js theo ảnh và đoạn phim dài khoảng 52 giây. Vị trí, kích thước và các chi tiết bị khuất là ước lượng. Hai phông, thảm đỏ và kệ hoa tái hiện bố trí của buổi lễ năm 2026. Biểu trưng, hoa văn và cây là bản dựng giản lược. Không bổ sung xe.
+
+- `js/h1-ceremony.js` dựng cửa sảnh, phim dán kính, khu lễ, vườn hai bên và mặt đi trên bậc với dốc. Trục +X cục bộ đi ngang mặt tiền từ trái sang phải, trục +Z đi ra sân.
+- `js/h1-court.js` dựng nền, vạch sân, cờ và mái che bên kia đường. `js/lotus-garden.js` dùng chung đường biên cho thành hồ, mặt nước và va chạm.
+- `js/h1-letters.js` và `js/h1-type.js` tạo chữ nổi. Chữ trên bảng dùng Be Vietnam Pro đi kèm.
+- `js/main.js` lưu góc nhìn trong `courtAngles`. Chạy `python tools/build_portable.py DThU-3D.html` để đóng gói lại bản HTML.
+
+## Dãy B1 – B5
+
+- [Sân B2 – B3](?view=court) mở góc nhìn từ bên kia đường. Chọn **Khám phá** để vào sân, rẽ sang cầu thang ngoài B2. **Địa điểm** có các góc nhìn riêng của B1 đến B5.
+- [Cửa hàng lúc chạng vạng](?view=buoitoi) và [căn tin B5](?view=b5dem) dùng cùng cảnh với ban ngày. Có thể thay đổi giờ trong game.
+- [So sánh các góc nhìn](day-b/) sử dụng ảnh chụp thực tế từ bản game trước và sau đợt nâng cấp. Kích thước và vị trí từ ảnh tham chiếu là ước lượng.
+- Chi tiết kiến trúc và cây nằm trong `js/row-b.js`, `js/b-details.js` và `js/foliage.js`. `js/b-daylight.js` đọc vùng che sáng tĩnh 240 × 960 × 72, ánh sáng trực tiếp thay đổi theo giờ. Kính B3 dùng ảnh sân đối diện chụp trong game. Đây là phản xạ gần đúng, không cập nhật theo nhân vật.
+- Game đã kèm dữ liệu dựng sẵn. Nếu đổi hình học, mở dự án qua máy chủ cục bộ, tạm dán nội dung `tools/b_triangles.js` sau lệnh `shadeB(scene,REG,await readyB,renderer);` trong `js/main.js`. Mở lại game rồi lấy tệp `triangles.bin` từ nút **Xuất bề mặt dãy B**. Bỏ đoạn tạm sau khi xuất. Từ thư mục gốc chạy các lệnh bên dưới với trình biên dịch C++17 và Python có NumPy, SciPy, Pillow, fontTools, Brotli. Các lệnh cập nhật trường che sáng và vật liệu, còn ảnh phản chiếu `textures/b-courtyard.jpg` cần chụp lại nếu đổi cảnh đối diện.
+
+```sh
+g++ -std=c++17 -O3 tools/b_light.cpp -o b_light
+./b_light triangles.bin visibility.raw
+python tools/b_surfaces.py visibility.raw
+```
+
+## Sân Futsal và đường Côn Đảo
+
+[Mở thẳng tuyến đi bộ](?view=condao) rồi bấm **Đi theo tuyến**. Game mở ở mặt tiền sân. Cánh cổng C và cửa kính mở khi nhân vật lại gần. Cầu thang ngoài B1 đưa nhân vật lên tầng 2 và 3. Trang chủ web mở ở A1. Gói ngoại tuyến mở ở sân B2 – B3.
+
+Tệp `models/promenade.glb` chứa 7 cụm lấy từ mô hình Blender. Bản web có 42.626 tam giác mới trước khi tính phần mô hình cũ đã thay thế. Game dùng atlas màu gộp và thông số vật liệu nhẹ. Cây, người, sân chơi trong nhà, điều khiển và hiệu ứng nước thuộc game. Không nạp thêm nền, xe hoặc hàng cây của bộ ngoại thất. Nếu mạng lỗi, cảnh cũ là bản dự phòng.
+
+Khi chỉnh sửa kiến trúc, giải nén thêm bộ Blender đầy đủ cạnh thư mục mã nguồn. Cần Blender 4.3 và Python có NumPy, Pillow để xuất lại. Chạy trong thư mục mã nguồn có `index.html`.
+
+```sh
+mkdir -p exports
+blender -b ../FutsalB/FutsalB.blend --python-exit-code 1 -P tools/game_futsal.py -- exports
+python tools/bake_futsal.py ../FutsalB exports
+python tools/build_portable.py ../DThU-3D.html
+```
+
+Giữ nguyên tên phần và gốc Blender khi chỉnh lưới trực tiếp. Nếu di chuyển cả dãy, cập nhật các điểm neo và các mặt di chuyển trong `js/promenade.js`. Va chạm của game được tính riêng để mở được cửa và đi lên được thang. Kiểm tra lại lối qua trụ, cổng, nhà xe, hai chiếu nghỉ và mép hồ. Bản FBX dùng hệ va chạm UCX tĩnh.
+
 ## Cây xanh và chữ tiếng Việt
 
 Mở [cụm chữ Đồng Tháp](?view=dongthap) để xem đủ chữ Đ, Ồ và Á cùng linh vật sen ở bên phải. [Kéo thanh so sánh](cay-va-chu/index.html) để xem sự thay đổi của cây và biển hiệu từ tám góc trong game.
@@ -29,15 +73,25 @@ Game mở ở đường trước dãy A1. Trong **Địa điểm**, chọn một
 - Hàng ô tô cũ trước A1 được ẩn mặc định. [Mở lại với xe đỗ](?view=daya1&xe=1).
 - Tỉ lệ công trình và vị trí cây được ước lượng theo ảnh. Tranh tường và biển hiệu được vẽ lại. Các mô-đun chính là `js/a1.js`, `js/h1-west.js`, `js/lotus-garden.js` và `js/court-craft.js`.
 
-## Nhà Khát Vọng
+## Nhà Khát Vọng · H3
 
-[So sánh trước và sau ở 7 góc nhìn](h3/index.html). Trong mục **Địa điểm**, chọn **H3 từ trên cao**, **Cánh trái H3** hoặc **Từ Hồ Con Rùa**. Chọn **Khám phá**, đi qua cửa giữa và đến sát thang máy để lên tầng 2–9 hoặc sân thượng.
+[Mở thẳng góc cánh trái](?view=kvwing) · [Nhìn từ trên cao](?view=kvdrone) · [So sánh trước và sau ở 8 góc nhìn](h3/index.html)
 
-Khối thang bên trái nhô ra phía sân. Mỗi hành lang chạy đến mặt trong của đầu hồi, có sàn, lan can và cửa. Logo và chữ **NHÀ KHÁT VỌNG** nằm trên khối này. Hai giàn chữ lớn đặt ở mái khối chính. Ảnh từ trên cao là căn cứ để đặt các ô xanh và màn hình ở tầng 3. Màn hình hiển thị nội dung minh họa.
+Trong **Địa điểm**, chọn **Cánh trái H3**, **H3 từ trên cao** hoặc **Từ Hồ Con Rùa**. Bấm **Khám phá** để bắt đầu ở sân. Qua bậc giữa hai bồn cây và cửa kính tự động, đi tới thang máy cuối sảnh. Chọn tầng 2–9 để ra hành lang cánh trái hoặc chọn sân thượng. Bấm nút thang máy một lần nữa để về tầng 1.
 
-Tỷ lệ được ước lượng từ ảnh. Cấu trúc phía sau, phòng thang máy, mặt khuất của hành lang và kết cấu trên mái chưa có bản vẽ để kiểm chứng. Các thư mục `khat-vong`, `mo-hinh`, `san-trong` và `day-b` lưu ảnh các lần dựng trước.
+Tệp `models/h3.glb` được trích từ `KhatVong.blend`. Giữ nguyên độ nhô 9,40 m của đầu hồi và đoạn hành lang chéo dài 7,64 m theo trục vuông góc mặt tiền. Bề rộng hành lang thu từ 4,47 m xuống 2,58 m. Các kích thước được ước lượng từ ảnh. Mặt sau, sân thượng, nội thất sảnh và thang máy chưa được kiểm chứng bằng bản vẽ. Màn hình ở tầng 3 dùng nội dung minh họa.
 
-Mô hình mới nằm ở `js/khat-vong.js`. Các thông số ở đầu tệp cũng dùng cho cầu thang, va chạm và điểm dừng thang máy trong `js/main.js`. Chữ nổi sử dụng nét chữ Be Vietnam Pro trong `js/kv-letters.js`. Xem giấy phép ở `fonts/OFL-BeVietnamPro.txt`.
+Trong `js/h3-blender.js`, các chi tiết dùng chung mặt bằng với va chạm, bậc thềm và điểm dừng thang. Cửa giữa trượt sang hai bên. Các bồn cây dùng lại tán cây của game. Ba mức chi tiết có 100.056, 50.492 và 21.732 tam giác, chuyển ở 162 và 205 đơn vị với độ trễ để hạn chế nhấp nháy. Số liệu này không gồm phần tương tác do game dựng. Nếu tệp GLB không tải được, `js/khat-vong.js` cung cấp mô hình dự phòng.
+
+Có thể chạy game bằng mã nguồn này ngay cả khi chưa cài Blender. Để thay đổi lưới gốc, giải nén thêm bộ KhatVong-Blender-UE5 bên cạnh thư mục DThU-3D, giữ nguyên thư mục vật liệu và tên đối tượng. Dùng Blender 4.3 và Python có NumPy và Pillow. Từ thư mục DThU-3D chạy các lệnh sau.
+
+```sh
+blender -b ../KhatVong/KhatVong.blend --python-exit-code 1 -P tools/game_h3.py -- exports
+python tools/bake_h3.py ../KhatVong exports
+python tools/build_portable.py DThU-3D.html
+```
+
+Nếu đổi kích thước, cập nhật `h3Plan` và các vùng cửa, hành lang cùng lúc. Các thư mục `khat-vong`, `mo-hinh`, `san-trong` và `day-b` lưu ảnh các lần dựng trước.
 
 ## Đối chiếu kiến trúc
 
@@ -83,7 +137,7 @@ Chọn **Địa điểm → Cổng B** để đến trục đường Cổng B. B
 
 - **Địa điểm → Cổng B** đưa camera về đầu đường. Rẽ trái để xem rèm sọc ở B1 và nhà xe mái vòm. Đi tiếp là sân lưới, cửa hàng, B2, Phòng Truyền thống B3, B4 và căn tin B5.
 - **Địa điểm → Sân B2 – B3** nhìn về cụm chữ I ♥ DThU. Có thể leo hết hai vế cầu thang ngoài ở B2 và B4. **Cửa hàng** và **Căn tin B5** cũng có góc nhìn riêng.
-- Xem lần dựng dãy B trước khi nới sân trong [bộ ảnh Cổng B](day-b/index.html). Chọn góc chụp rồi kéo thanh dọc. Hình khối, màu và vị trí dựa theo ảnh tham chiếu, kích thước ước lượng. Nội dung biển quảng cáo và bảng thi được vẽ lại để trang trí. Cửa hàng và căn tin là địa điểm tham quan.
+- So sánh đồ họa trước và sau lần cập nhật dãy B trong [bộ ảnh Cổng B](day-b/index.html). Chọn góc chụp rồi kéo thanh dọc. Hình khối, màu và vị trí dựa theo ảnh tham chiếu, kích thước ước lượng. Nội dung biển quảng cáo và bảng thi được vẽ lại để trang trí. Cửa hàng và căn tin là địa điểm tham quan.
 - Chạy `python tools/build_portable.py` nếu cần xuất lại file `DThU-3D.html` có thể mở độc lập. Trình duyệt cần hỗ trợ WebGL 2 và import map. Một số máy có chính sách chặn mở file HTML cục bộ. Khi đó hãy mở bản web.
 
 ## Hành trình năm con dấu
@@ -137,7 +191,7 @@ Mở [bộ ảnh phiên bản cũ](anh/index.html) để xem nhanh các công tr
 - Hồ Con Rùa chuyển sang mô hình nhẹ khi nhìn từ xa. Lưới tra cứu theo vị trí giới hạn số bậc thềm, sàn và mặt đất cần kiểm tra quanh nhân vật. Khi khung hình kéo dài, game chia chuyển động thành nhiều bước ngắn để kiểm tra va chạm.
 - Én bay trên sân trường, cánh hoa và đom đóm xuất hiện gần các tán cây. Tùy chọn giảm chuyển động của hệ điều hành sẽ tắt cánh hoa, đom đóm và tự xoay camera khi đi theo lộ trình.
 
-- Cảnh mở ở Nhà Khát Vọng lúc 9 giờ 12. Bầu trời, sương xa, ánh nắng, bóng đổ và đèn khuôn viên thay đổi theo giờ.
+- Góc cánh trái H3 được đặt lúc 9 giờ 12. Bầu trời, sương xa, ánh nắng, bóng đổ và đèn khuôn viên thay đổi theo giờ.
 - Bổ sung quầng bóng dưới gốc cây, phản xạ nhẹ trên mặt nước và vật liệu kim loại, cùng ánh đèn ấm ở chốt bảo vệ.
 - Mô hình và ảnh tải song song. Vườn Địa Cầu tải sau khung hình đầu tiên. Phông Be Vietnam Pro và Three.js 0.170.0 dùng tệp cục bộ.
 - Bản đồ nhỏ vẽ từ dữ liệu đường và công trình. Các khối tĩnh cùng vật liệu được gộp ở một số tòa. Song sắt được chia theo đoạn để có thể bỏ qua các đoạn ngoài khung nhìn. Bóng, hiệu ứng và đèn chiếu được cập nhật theo từng mức đồ họa. Chế độ **Tự động** điều chỉnh độ phân giải và mức chi tiết theo tốc độ dựng hình.

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sân trước H1 · Đại học Đồng Tháp</title>
+<link rel="stylesheet" href="../css/be-vietnam-pro.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f3e9;color:#193831;font:15px/1.55 "Be Vietnam Pro",sans-serif}
+main{width:min(1300px,94vw);margin:auto;padding:22px 0}
+header,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;margin:12px 0 24px}
+h1{font-size:clamp(24px,3.4vw,42px);line-height:1.25;margin:2px 0;letter-spacing:-.05em}
+strong{font-size:12px;color:#527266;text-transform:uppercase;letter-spacing:.15em}
+a,button{font:inherit;font-size:14px;text-decoration:none;font-weight:600;color:inherit;cursor:pointer;border:1px solid #bccac2;border-radius:10px;padding:9px 15px;background:none;white-space:nowrap}
+header nav a:last-child,button[aria-pressed=true]{background:#164637;border-color:#164637;color:white}
+button:hover,a:hover{border-color:#164637}
+#tabs{gap:7px;flex-wrap:nowrap;overflow-x:auto;padding:3px 0 11px}
+:focus-visible{outline:3px solid #e68a38;outline-offset:2px}
+figure{--split:40%;background:#152621;position:relative;border-radius:13px;overflow:hidden;width:100%;margin:4px auto 12px;aspect-ratio:1120/630;box-shadow:0 10px 38px #10201714}
+img{position:absolute;inset:0;height:100%;width:100%;object-fit:cover}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figure input{margin:0;width:100%;height:100%;position:absolute;inset:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:3px solid #e68a38}
+#divider{position:absolute;left:var(--split);height:100%;border-left:3px solid #fff;filter:drop-shadow(0 1px 4px #12262088)}
+#divider:before{content:'‹  ›';background:white;position:absolute;top:50%;left:-1px;transform:translate(-50%,-50%);border-radius:50%;width:40px;height:40px;line-height:37px;text-align:center;font-weight:800;font-size:22px}
+figure span{position:absolute;top:13px;left:12px;padding:6px 12px;border-radius:7px;background:#14231ee3;color:white;font-size:13px;font-weight:600}
+figure span:last-of-type{left:auto;right:12px;background:#f8f3de;color:#12342e}
+footer{justify-content:space-between;padding:2px}
+#caption{max-width:74ch}
+footer a{background:white;font-weight:500}
+@media(max-width:600px){main{padding:9px 0}header{margin-bottom:14px}a,button{padding:8px 11px;font-size:13px}figure span{font-size:11px;padding:4px 7px;top:7px}#divider:before{width:32px;height:32px;line-height:29px}footer{font-size:14px}}
+main{max-width:1120px}#tabs{flex-wrap:wrap}
+#guide{color:#527266;font-size:14px;margin:1px 0 12px}
+footer a{white-space:nowrap}figure img{object-fit:contain}#caption{max-width:80ch}
+figure{isolation:isolate}#divider{pointer-events:none}
+@media(max-width:700px){#tabs{gap:5px}#tabs button{font-size:12px;padding:7px 9px}#guide{font-size:12px}#caption{font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><strong>Đại học Đồng Tháp · DThU 3D</strong><h1>Sân trước H1</h1></div>
+<nav><a id="game" href="../?view=letraobang">Mở trong game ↗</a></nav>
+</header>
+<nav id="tabs" aria-label="Chọn góc nhìn"></nav>
+<p id="guide">Kéo vạch trắng để so sánh hai phiên bản game ở cùng góc nhìn.</p>
+<figure id="scene">
+<img id="photo" src="letraobang.jpg" alt="Sân trước H1 sau khi chỉnh">
+<div id="compare">
+<img id="old" src="letraobang-cu.jpg" alt="Sân trước H1 trước khi chỉnh">
+<span id="before">Trước</span><span id="after">Sau</span>
+<div id="divider"></div>
+<input id="split" type="range" min="0" max="100" value="40" aria-label="Tỷ lệ hiển thị bản cũ">
+</div>
+</figure>
+<footer><div id="caption" aria-live="polite"></div><a id="full" href="letraobang.jpg">Mở ảnh mới ↗</a></footer>
+</main>
+<script>
+const photos=[["Sân trước H1", "letraobang", "letraobang", "Từ sân nhìn vào hai phông lễ trao bằng, thảm đỏ và mái kính. Lối giữa dẫn thẳng vào sảnh.", 1120, 630, true], ["Toàn cảnh sân", "toancanhh1", "toancanhh1", "Hai cụm phông và kệ hoa nằm về hai phía lối vào sảnh H1.", 1120, 630, true], ["Thềm chính", "thamdo", "thamdo", "Dải thảm từ sân lên sáu bậc thềm, qua hai cột đá đen và dưới mái kính.", 1120, 630, true], ["Đá và sen", "daosen", "daosen", "Ở chỗ thành hồ lõm vào, có thể nhìn rõ các ngọn đá, mảng cây bám trên đỉnh và những cụm sen bên mép nước.", 1120, 630, true], ["Dốc bên trái", "docsoi", "docsoi", "Bồn cây ốp đá chạy dọc dốc lát sỏi. Phía sau là mảng kính dán tranh sen.", 1120, 630, true], ["Dốc bên phải", "doidien", "doidien", "Dốc phía chỗ chụp ảnh nối với lối vào văn phòng. Hai dốc có mặt đi nghiêng theo độ cao nền sảnh.", 1120, 630, true], ["Hướng B5", "vomxanh", "vomxanh", "Từ góc sân phía Trung tâm Học liệu, nhìn về vòm cờ xanh bên dãy B.", 1120, 630, true], ["Nhìn từ sảnh", "tuh1", "tuh1", "Lối gạch hoa băng qua khoảng cỏ giữa hai chậu cây và dẫn đến hồ sen. Xa hơn là lối vào bãi xe giữa B3 và B4.", 1120, 630, true], ["Góc kỷ niệm", "banghoa", "banghoa", "Chữ I ♥ DThU và kệ hoa được đặt lệch về bên phải, chừa trống lối đi giữa.", 1120, 630, true], ["Mặt đứng H1", "sanhh1", "sanhh1", "Từ phía vườn nhìn lên các hàng cửa sổ, lam chắn nắng và mái kính sảnh.", 1120, 630, true], ["Hòn non bộ", "honbo", "honbo", "So sánh vị trí cụm đá, lá sen và mép đá nhô ra khỏi tường hồ lát gạch xanh.", 1120, 630, true], ["Bờ hồ", "vienho", "vienho", "Lối đi ôm theo vành hồ, từ những chậu cây phía A1 ra khoảng sân nhỏ sát mặt nước.", 1120, 630, true], ["Nhìn sang B4", "hacsen", "hacsen", "Từ mép hồ nhìn về vườn hạc, bảng HSK và dãy B4 bên kia đường.", 1120, 630, true], ["Vườn sen", "hosen", "hosen", "Nhìn ngược về H1 qua cụm non bộ và hai hàng cây.", 1120, 630, true], ["Lối Học liệu", "loihoclieu", "loihoclieu", "Nền bê tông với các vạch trắng, dải gạch hồng cạnh sảnh và lối sang tòa nhà mái đỏ.", 1120, 630, true], ["Qua cổng chào", "quacong", "quacong", "Từ lối bên A1 đi vào sân, khu lễ ở bên phải và khu vườn ở bên trái.", 1120, 630, true], ["Cổng chào", "congchao", "congchao", "Mặt sau cụm chữ nổi và lối qua vòm chào tân sinh viên.", 1120, 630, true], ["Sen hồng", "daitan", "daitan", "Linh vật sen hồng ôm biểu trưng của trường, đứng giữa chữ D và chữ N.", 1120, 630, true], ["Cụm chữ", "dongthap", "dongthap", "Toàn bộ cụm chữ nổi cạnh lối qua sân.", 1120, 630, true]];
+const el=id=>document.getElementById(id);
+if(location.protocol==='file:')el('game').hidden=true;
+function split(){
+ const n=+el('split').value;
+ el('scene').style.setProperty('--split',n+'%');
+ el('before').hidden=n<17;
+ el('after').hidden=n>83;
+}
+function show(i){
+ const [title,key,view,text,w,h,compare]=photos[i];
+ el('scene').style.aspectRatio=w+'/'+h;
+ el('compare').hidden=!compare;
+ const dusk=false;
+ el('guide').textContent='Kéo vạch trắng để so sánh hai bản game ở cùng góc nhìn.';
+ el('photo').src=el('full').href=''+key+'.jpg';
+ el('photo').alt=title+(dusk?' · Lúc lên đèn':' · Bản mới');
+ if(compare){
+   el('old').src=''+key+'-cu.jpg';el('old').alt=title+(dusk?' · Ban ngày':' · Bản trước');
+   split();
+ }
+ el('caption').textContent=text;
+ el('game').href='../?view='+view;
+ Array.from(el('tabs').children).forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)));
+}
+el('split').oninput=split;
+photos.forEach(([label],i)=>{
+ const b=document.createElement('button');
+ b.textContent=label;b.onclick=()=>{show(i);if(location.protocol!=='file:')history.replaceState(null,'','#'+photos[i][1])};el('tabs').append(b);
+});
+show(Math.max(0,photos.findIndex(p=>p[1]===location.hash.slice(1))));
+</script>
+</body></html>

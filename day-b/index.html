@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dãy nhà bên trái Cổng B · Đại học Đồng Tháp</title>
+<title>Dãy B1 – B5 · Đại học Đồng Tháp</title>
 <link rel="stylesheet" href="../css/be-vietnam-pro.css">
 <style>
 *{box-sizing:border-box}
@@ -18,7 +18,7 @@ header nav a:last-child,button[aria-pressed=true]{background:#164637;border-colo
 button:hover,a:hover{border-color:#164637}
 #tabs{gap:7px;flex-wrap:nowrap;overflow-x:auto;padding:3px 0 11px}
 :focus-visible{outline:3px solid #e68a38;outline-offset:2px}
-figure{--split:40%;background:#152621;position:relative;border-radius:13px;overflow:hidden;width:100%;margin:4px auto 12px;aspect-ratio:1264/711;box-shadow:0 10px 38px #10201714}
+figure{--split:40%;background:#152621;position:relative;border-radius:13px;overflow:hidden;width:100%;margin:4px auto 12px;aspect-ratio:1120/683;box-shadow:0 10px 38px #10201714}
 img{position:absolute;inset:0;height:100%;width:100%;object-fit:cover}
 #old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
 figure input{margin:0;width:100%;height:100%;position:absolute;inset:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
@@ -41,7 +41,7 @@ figure{isolation:isolate}#divider{pointer-events:none}
 <body>
 <main>
 <header>
-<div><strong>Đại học Đồng Tháp · DThU 3D</strong><h1>Dãy nhà bên trái Cổng B</h1></div>
+<div><strong>Đại học Đồng Tháp · DThU 3D</strong><h1>Dãy B1 – B5</h1></div>
 <nav><a id="game" href="../?view=court">Mở trong game ↗</a></nav>
 </header>
 <nav id="tabs" aria-label="Chọn góc nhìn"></nav>
@@ -58,7 +58,7 @@ figure{isolation:isolate}#divider{pointer-events:none}
 <footer><div id="caption" aria-live="polite"></div><a id="full" href="court.jpg">Mở ảnh mới ↗</a></footer>
 </main>
 <script>
-const photos=[["Sân B2 – B3", "court", "court", "Từ Phòng Truyền thống nhìn lại B2. Cụm chữ I ♥ DThU nằm cạnh lối vào sân để xe, dưới hai vế cầu thang trắng.", 1264, 711, true], ["Cổng B", "gateb", "gateb", "Đi thẳng từ Cổng B, dãy B1 đến B5 nằm bên trái. Vòm chữ xanh ở cuối đường, phía trước dãy B6.", 1264, 711, true], ["B1", "b1", "b1", "Bảng triết lý giáo dục đặt ngang lối đi có cây lớn. Dãy hành lang B1 có rèm sọc xanh trắng.", 1264, 711, true], ["Cửa hàng", "store", "store", "Qua sân lưới là cửa hàng với ba dù viền vàng. Kế bên là dãy tủ thông báo dưới bảng màu hồng của B2.", 1264, 711, true], ["B2", "b2", "b2", "Cầu thang ngoài quay về sân chung. Dãy B2 có hành lang mở và vách gạch đỏ giữa hai vế thang.", 1264, 711, true], ["B3", "b3", "b3", "Phòng Truyền thống ở tầng trệt, dưới bảng VSTEP. Bên phải cửa kính có phù điêu thuyền và trống đồng.", 1264, 711, true], ["B4", "b4", "b4", "Bảng HSK xanh cạnh cầu thang. Đi qua lối có mái vòm xanh nhạt để đến B5.", 1264, 711, true], ["Căn tin B5", "b5", "b5", "Hai dù xanh trước khu bàn ghế tầng trệt. Dãy B6 sơn xanh nhạt phía sau có ô kính nâu chạy suốt chiều cao.", 1264, 711, true], ["Vòm cờ", "arch", "arch", "Dòng chữ Kiến tạo – Chuyên nghiệp – Hội nhập chạy theo đường cong của vòm.", 1264, 711, true], ["Nhìn từ trên cao", "full", "full", "Vị trí và tỷ lệ các tòa được ước lượng từ ảnh chụp và sa bàn. Chọn Mở trong game để tự xoay góc nhìn.", 1264, 711, true]];
+const photos=[["Sân B2 – B3", "court", "court", "Cụm chữ I ♥ DThU có hai lớp màu và cạnh nổi. Nhìn sang cầu thang B2 để xem bóng dưới chiếu nghỉ.", 1120, 683, true], ["B1", "b1", "b1", "Bảng triết lý giáo dục đặt ngang lối đi có cây lớn. Dãy hành lang B1 có rèm sọc xanh trắng.", 1120, 683, true], ["Hành lang B1", "balcony", "balcony", "Các ô rèm kẻ sọc phía trên hàng ghế đá và lối đi dưới tán cây.", 1120, 683, true], ["Cửa hàng", "store", "store", "Dưới ba chiếc dù viền vàng là các kệ đồ uống, quầy nước và tủ mát.", 1120, 683, true], ["B2", "b2", "b2", "Cầu thang ngoài quay về sân chung. Dãy B2 có hành lang mở và vách gạch đỏ giữa hai vế thang.", 1120, 683, true], ["B3", "b3", "b3", "Cửa kính Phòng Truyền thống phản chiếu sân đối diện. Bên phải là phù điêu, phía trên là bảng VSTEP.", 1120, 683, true], ["B4", "b4", "b4", "Bảng HSK xanh cạnh cầu thang. Đi qua lối có mái vòm xanh nhạt để đến B5.", 1120, 683, true], ["Căn tin B5", "b5", "b5", "Hai dù xanh trước khu bàn ghế tầng trệt. Dãy B6 sơn xanh nhạt phía sau có ô kính nâu chạy suốt chiều cao.", 1120, 683, true], ["Cửa hàng tối", "buoitoi", "buoitoi", "Ánh đèn từ hai dãy kệ hắt ra phần gạch trước cửa hàng.", 1120, 683, true], ["B5 lên đèn", "b5dem", "b5dem", "Ánh sáng dưới mái căn tin B5 lúc chạng vạng. Hai ảnh đều chụp trong bản game mới.", 1120, 683, true], ["Cổng B", "gateb", "gateb", "Đi thẳng từ Cổng B, dãy B1 đến B5 nằm bên trái. Vòm chữ xanh ở cuối đường, phía trước dãy B6.", 1120, 683, true], ["Đường nội bộ", "lane", "lane", "Nhìn từ mép sân lưới về phía vòm cờ. Ven đường có gạch lát, rãnh thoát nước và các bồn cây.", 1120, 683, true], ["Vòm cờ", "arch", "arch", "Dòng chữ Kiến tạo – Chuyên nghiệp – Hội nhập chạy theo đường cong của vòm.", 1120, 683, true], ["Nhìn từ trên cao", "full", "full", "Vị trí và tỷ lệ các tòa được ước lượng từ ảnh chụp và sa bàn. Chọn Mở trong game để tự xoay góc nhìn.", 1120, 683, true]];
 const el=id=>document.getElementById(id);
 if(location.protocol==='file:')el('game').hidden=true;
 function split(){
@@ -71,11 +71,15 @@ function show(i){
  const [title,key,view,text,w,h,compare]=photos[i];
  el('scene').style.aspectRatio=w+'/'+h;
  el('compare').hidden=!compare;
- el('guide').textContent=compare?'Kéo vạch trắng để so sánh hai phiên bản game ở cùng góc nhìn.':'Ảnh chụp trong game sau khi chỉnh theo sa bàn và ảnh thực tế.';
+ const dusk=key==='buoitoi'||key==='b5dem';
+ el('before').textContent=dusk?'Chiều':'Trước';
+ el('after').textContent=dusk?'Tối':'Sau';
+ el('split').setAttribute('aria-label',dusk?'Tỷ lệ hiển thị cảnh ban ngày':'Tỷ lệ hiển thị bản cũ');
+ el('guide').textContent=dusk?'Kéo vạch trắng để chuyển giữa nắng chiều và lúc lên đèn trong bản mới.':compare?'Kéo vạch trắng để so sánh hai phiên bản game ở cùng góc nhìn.':'Ảnh chụp trong game sau khi chỉnh theo sa bàn và ảnh thực tế.';
  el('photo').src=el('full').href=''+key+'.jpg';
- el('photo').alt=title+' · Bản mới';
+ el('photo').alt=title+(dusk?' · Lúc lên đèn':' · Bản mới');
  if(compare){
-   el('old').src=''+key+'-cu.jpg';el('old').alt=title+' · Bản trước';
+   el('old').src=''+key+'-cu.jpg';el('old').alt=title+(dusk?' · Ban ngày':' · Bản trước');
    split();
  }
  el('caption').textContent=text;
@@ -85,7 +89,7 @@ function show(i){
 el('split').oninput=split;
 photos.forEach(([label],i)=>{
  const b=document.createElement('button');
- b.textContent=label;b.onclick=()=>show(i);el('tabs').append(b);
+ b.textContent=label;b.onclick=()=>{show(i);if(location.protocol!=='file:')history.replaceState(null,'','#'+photos[i][1])};el('tabs').append(b);
 });
 show(Math.max(0,photos.findIndex(p=>p[1]===location.hash.slice(1))));
 </script>

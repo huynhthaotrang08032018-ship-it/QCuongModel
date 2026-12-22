@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {batches,attach,map,face,disc,letter,spot,star,plank,badge,slab,pi} from './court-craft.js';
-const porcelain=0xeaf2f4,slate=0x192a31,alum=0xbdcdd0,azure=0x78a8d3,sky=0x9bc4e1;
+const porcelain=0xeaf2f4,slate=0x192a31,alum=0xbdcdd0,azure=0x759cc1,sky=0xa8c7e0;
 const navy='#1b4374',red='#bf2438';
 
 // H1: west elevation in the axes of the original lobby. The doors are kept
@@ -14,7 +14,7 @@ export function studentOffice(root,logo){
   box(4.82*side,2.18,12.721,.173,3.649,.21,0,alum);
   box(3.26*side,3.776,12.806,3.1,.116,.13,0,alum);
   box(1.744*side,2.08,12.813,.092,3.467,.131,0,alum);
-  box(3.238*side,2.07,12.732,2.891,3.237,.079,0,0x2e5361);
+  box(3.238*side,2.07,12.732,2.891,3.237,.079,0,0x344649);
   box(3.315*side,2.196,12.793,.069,3.104,.09,0,alum);
   box(3.29*side,3.139,12.787,3.118,.07,.09,0,alum);
  }
@@ -71,13 +71,13 @@ export function studentOffice(root,logo){
     letter(c,'KIẾN TẠO - CHUYÊN NGHIỆP - HỘI NHẬP',779,116,62,1212,red);
    }else{
     letter(c,'VĂN PHÒNG THƯỜNG TRỰC BAN TƯ VẤN SINH VIÊN',777,57,62,1223,red);
-    letter(c,'TRƯỜNG ĐẠI HỌC ĐỒNG THÁP     •     DONG THAP UNIVERSITY',779,127,34,1183,navy);
+    letter(c,'Điện thoại   0277 3 995 599       ◇       Email   bantuvansv@dthu.edu.vn',779,127,34,1183,navy);
    }
    plank(c,0,164,w,6,0,'#307f9c');
   });
   face(g,13.98*s,3.997,13.081,13.779,.943,tex);
-  box(s*7.04,1.628,16.11,.83,2.704,.67,0,0x1d2b35);
-  rod(s*7.04,3.664,16.11,.218,1.45,.163,0,alum);
+  
+  
   box(s*7.04,2.994,16.11,.94,.098,.78,0,0xd1dedc);
   box(s*7.04,4.44,14.53,.34,.35,3.92,0,0x4e9f95);
  }

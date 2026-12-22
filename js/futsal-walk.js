@@ -4,15 +4,24 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {randomSource,canvasMap} from './garden-utils.js';
 
 const pi=Math.PI,white=0xf5f1e6,steel=0x6c777c,blue=0x126c9e;
-export function buildFutsalWalk({scene,reg,lbl,kit,origin,scooter,shelter,addWalk,b1,xRow,house}){
+export function buildFutsalWalk({FB,scene,reg,lbl,kit,origin,scooter,shelter,addWalk,b1,xRow,house}){
   const rnd=randomSource(3128),offset=40/3.8;
   // Parking shed, separate narrow connecting arcade and booth.
   const lot=origin('Nhà xe sinh viên số 3',-67.4,44.9+offset);
   const parking=reg('Nhà để xe 3',lot,-67.4,44.9+offset,4,'cong');
   parking.entry={x:-67.4,z:60.9+offset};parking.entryYaw=0;
   lbl(parking.n,parking.x,7,parking.z,.95);
+  if(FB){
+    lot.add(FB.Lot3);
+    const posts=kit(lot);
+    for(const x of [-4.8,4.8])for(let i=0;i<8;i++)posts.block(x,12.8-25.6*i/7,.09,.09);
+    for(const x of [4.865,7.195])for(let i=0;i<5;i++)posts.block(x,13.12-14.7*i/4,.09,.09);
+    for(const x of [-3.45,4.6])posts.block(x,14.61,.079,.079);
+    posts.end();
+  }else{
   shelter('Vòm tôn nhà xe 3',-67.4,44.9+offset,9.6,25.6,0x4c959d);
   shelter('Lối có mái bên B1',-59.2,48.9+offset,4.4,16.71,0x95a68c);
+  }
   {
     const a=kit(lot),{plane,box,block,pole,board,cyl}=a;
     const rear=origin('Xe trong nhà xe 3',-67.4,44.9+offset),bikes=kit(rear);
@@ -20,6 +29,7 @@ export function buildFutsalWalk({scene,reg,lbl,kit,origin,scooter,shelter,addWal
     const lod=new T.LOD();scene.add(lod);lod.position.copy(rear.position);
     rear.position.set(0,0,0);lod.addLevel(rear,0);lod.addLevel(new T.Group(),52,.06);
     // Short bowed fascia and corrugated eaves, viewed from the path.
+    if(!FB){
     plane('garage',0,3.465,12.9,9.59,1.448);
     for(let i=-45;i<=45;i++)box(i*.106,2.833,13.18,.026,.052,1.146,0x92c1a9,.12);
     for(let j=0;j<=5;j++){
@@ -32,6 +42,7 @@ export function buildFutsalWalk({scene,reg,lbl,kit,origin,scooter,shelter,addWal
         pole([u+.393,arch(u+.393),z],[u+.787,2.68,z],.023,0x566468);
       }
     }
+    }
     for(let s of [-1,1]){
       box(s*4.672,1.884,-.64,.047,1.47,22.21,0x29575c);
       for(let j=0;j<8;j++)box(s*4.647,1.324+j*.159,-.64,.056,.026,22.21,0x46656c);
@@ -42,12 +53,14 @@ export function buildFutsalWalk({scene,reg,lbl,kit,origin,scooter,shelter,addWal
     box(-3.78,1.564,11.31,.073,2.61,.083,blue);
     box(-3.78,2.135,11.42,1.24,.31,.083,blue);
     plane('line|GIỮ XE|#13518c|#fff9d8',-3.78,2.135,11.465,1.23,.293);
+    if(!FB){
     box(0,2.784,13.18,9.74,.077,1.12,0x75b4a1,.12);
     for(let j=-4;j<=4;j++)box(j,2.756,13.18,.023,.081,1.18,steel,.12);
     for(const u of [-4.58,4.58]){
       cyl(u,1.53,12.7,.069,2.72,blue);
       pole([u,2.33,12.7],[u*.7,2.75,12.7],.048,blue);
       for(let j=-3;j<=3;j++)pole([u,2.66,3.52*j],[u*.43,4.39,3.52*j],.032,steel);
+    }
     }
     // Shared scooter instances leave an unobstructed aisle down the middle.
     for(const s of [-1,1]){
@@ -96,6 +109,7 @@ export function buildFutsalWalk({scene,reg,lbl,kit,origin,scooter,shelter,addWal
     a.plane('street',0,2.991,-.068,1.038,.555,pi);
     a.block(0,0,.098,.098);a.end();
   }
+  if(!FB){
   // B1 west stairs. The low landing is open on the south side.
   {
     const g=origin('Cầu thang tây B1',xRow-13.4,b1,0,house(1));
@@ -214,6 +228,7 @@ export function buildFutsalWalk({scene,reg,lbl,kit,origin,scooter,shelter,addWal
     }
     a.end();
   }
+  }
   const pots=[[-90.4,57.8],[-84.4,57.6],[-80.6,54.5],[-87.4,61.5]];
   const hedges=[[-114.1,70.1,7.38],[-96.5,64.39,21.13],[-96.7,71.32,14.3],[-78.6,71.38,7.1],[-93.9,54.9,12.9]];
   {
@@ -240,12 +255,12 @@ export function buildFutsalWalk({scene,reg,lbl,kit,origin,scooter,shelter,addWal
     a.end();
   }
   const place=([x,z,l])=>[x,z+offset,l];
-  return {ripples:pond(origin('Hồ cá heo B1',-36.1,62.5+offset),kit,rnd),
+  return {ripples:pond(origin('Hồ cá heo B1',-36.1,62.5+offset),kit,rnd,FB),
           pots:pots.map(place),hedges:hedges.map(place)};
 }
 
 // Rounded masonry basin, three glazed dolphins and a few floating lotus leaves.
-function pond(g,kit,rnd){
+function pond(g,kit,rnd,FB){
   const a=kit(g);
   g.userData.noGround=true;
   function surface(geo,opt){
@@ -259,7 +274,8 @@ function pond(g,kit,rnd){
     s.lineTo(-w+r,d);s.absarc(-w+r,d-r,r,pi/2,pi);
     s.lineTo(-w,-d+r);s.absarc(-w+r,-d+r,r,pi,pi*1.5);return s;
   }
-  for(const [e,y,d,c] of [[.06,.185,.345,0x964b39],[.025,.51,.043,0x694433],[0,.553,.091,0xe6cfa9],[.229,.472,.043,0x866448]]){
+  if(FB)g.add(FB.Basin,FB.Dolphins);
+  else for(const [e,y,d,c] of [[.06,.185,.345,0x964b39],[.025,.51,.043,0x694433],[0,.553,.091,0xe6cfa9],[.229,.472,.043,0x866448]]){
     const ring=outline(e);ring.holes.push(outline(e+.217));
     const geo=new T.ExtrudeGeometry(ring,{depth:d,bevelSegments:1,bevelThickness:.008,bevelSize:.011,curveSegments:10});
     surface(geo.rotateX(-pi/2).translate(0,y,0),{color:c,roughness:.63});
@@ -273,11 +289,12 @@ function pond(g,kit,rnd){
     }
   });
   waterMap.wrapS=waterMap.wrapT=T.RepeatWrapping;waterMap.repeat.set(.36,.46);
-  const water=surface(new T.ShapeGeometry(outline(.281),16).rotateX(-pi/2).translate(0,.49,0),
+  const water=surface(new T.ShapeGeometry(outline(.281),16).rotateX(-pi/2).translate(0,FB?.492:.49,0),
     {color:0xbbdadd,map:waterMap,bumpMap:waterMap,bumpScale:.06,roughness:.18,metalness:.16});
   water.castShadow=false;
   a.block(0,0,4.87,3.71);a.block(0,0,6.8,2.26);a.block(0,0,6.29,3.13);
   // Tapered rings follow a curved spine. The light belly is on the concave side.
+  if(!FB){
   const bits=[];
   function tint(geo,col){
     const colors=[],c=new T.Color(col);
@@ -314,6 +331,7 @@ function pond(g,kit,rnd){
   }
   surface(mergeGeometries(bits),{vertexColors:true,roughness:.23,metalness:.23,side:T.DoubleSide});
   for(const b of bits)b.dispose();
+  }
   for(let i=0;i<57;i++){
     const t=2.4*i,dist=.79+.2*rnd(),x=2.94*dist*Math.cos(t),z=1.41*dist*Math.sin(t);
     const y=i%9===0?.92+rnd()*.39:.502+rnd()*.021;

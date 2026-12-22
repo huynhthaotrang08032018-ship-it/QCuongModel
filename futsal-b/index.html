@@ -42,7 +42,7 @@ figure{isolation:isolate}#divider{pointer-events:none}
 <main>
 <header>
 <div><strong>Đại học Đồng Tháp · DThU 3D</strong><h1>Từ sân Futsal đến Cổng B</h1></div>
-<nav><a id="game" href="../?view=gatec">Vào khu vực này</a></nav>
+<nav><a href="../?view=condao">Đi theo tuyến</a><a id="game" href="../?view=gatec">Vào khu vực này</a></nav>
 </header>
 <nav id="tabs" aria-label="Chọn đoạn đường"></nav>
 <p id="guide">Chọn từng góc để xem mô hình.</p>
@@ -58,7 +58,7 @@ figure{isolation:isolate}#divider{pointer-events:none}
 <footer><div id="caption" aria-live="polite"></div><a id="full" href="futsal.jpg">Mở ảnh game</a></footer>
 </main>
 <script>
-const photos=[["Sân Futsal", "futsal", "futsal", "Bảy lá cờ trên biển xanh, cửa sảnh lùi sâu và những dải gạch thông gió dưới mái tam giác.", 1152, 648, false], ["Đường Côn Đảo", "condao", "condao", "Rẽ phải từ sảnh. Hàng cau ở mép vườn bên trái, hàng rào sắt xanh chạy dọc lối gạch bên phải.", 1152, 648, false], ["Biển đường", "street", "nhaxe3", "Cột biển sọc đỏ trắng nằm ở góc vườn, trước bảng nội quy và cửa nhà xe.", 1152, 648, false], ["Nhà xe số 3", "park", "nhaxe3", "Mái vòm lớn che chỗ gửi xe. Bên phải là mái nối thấp và thang ngoài trời của B1.", 1152, 648, false], ["Cầu thang B1", "west", "nhaxe3", "Hai vế thang ôm vách gạch đỏ, dẫn lên hai tầng hành lang phía trên.", 1152, 648, false], ["Hàng đa", "banyan", "caheo", "Xe đỗ xen giữa các bồn đa. Rễ buông dọc mép lối gạch.", 1152, 648, false], ["Hồ cá heo", "pond", "caheo", "Hồ sen thấp có góc bo tròn và tượng cá heo đặt trước hành lang B1.", 1152, 648, false], ["Gần Cổng B", "end", "gateb", "Qua hồ sen, nhìn thẳng sẽ thấy chốt bảo vệ mái ngói đỏ. Mái che xe máy ở bên phải.", 1152, 648, false], ["Cổng B", "booth", "gateb", "Đứng trong sân nhìn ra đường Phạm Hữu Lầu. Chốt bảo vệ mái ngói nằm bên trái. Các mặt nhà phía bên kia đường là cảnh nền ước dựng.", 1152, 648, false], ["Cổng C", "gatec", "gatec", "Góc ngoài cổng theo ảnh chính diện. Biển Cổng C nằm trên trụ gạch bên phải. Cánh cổng trong game tự trượt khi bạn lại gần.", 1152, 648, false], ["Toàn tuyến", "over", "condao", "Từ trái qua phải là sân Futsal, vườn cau, nhà xe số 3, B1 và lối ra Cổng B. Vị trí và kích thước được ước lượng từ ảnh và video.", 1152, 648, false]];
+const photos=[["Sân Futsal", "futsal", "futsal", "Bảy lá cờ trên biển xanh, cửa sảnh lùi sâu và những dải gạch thông gió dưới mái tam giác.", 1152, 648, false], ["Đường Côn Đảo", "condao", "condao", "Rẽ phải từ sảnh. Hàng cau ở mép vườn bên trái, hàng rào sắt xanh chạy dọc lối gạch bên phải.", 1152, 648, false], ["Biển đường", "street", "nhaxe3", "Cột biển sọc đỏ trắng nằm ở góc vườn, trước bảng nội quy và cửa nhà xe.", 1152, 648, false], ["Nhà xe số 3", "park", "nhaxe3", "Dưới mái vòm nhà xe số 3 có quầy giữ xe và lối đi giữa hai hàng xe. Bên phải là mái nối thấp dẫn về phía B1.", 1152, 648, false], ["Cầu thang B1", "west", "nhaxe3", "Hai vế thang ôm vách gạch đỏ, dẫn lên hai tầng hành lang phía trên.", 1152, 648, false], ["Hàng đa", "banyan", "caheo", "Xe đỗ xen giữa các bồn đa. Rễ buông dọc mép lối gạch.", 1152, 648, false], ["Hồ cá heo", "pond", "caheo", "Hồ sen thấp có góc bo tròn và tượng cá heo đặt trước hành lang B1.", 1152, 648, false], ["Gần Cổng B", "end", "gateb", "Qua hồ sen, đi tiếp về phía chốt bảo vệ mái ngói đỏ. Mái che xe máy ở bên phải.", 1152, 648, false], ["Cổng B", "booth", "gateb", "Đứng trong sân nhìn ra đường Phạm Hữu Lầu. Chốt bảo vệ mái ngói nằm bên trái. Các mặt nhà phía bên kia đường là cảnh nền ước dựng.", 1152, 648, false], ["Cổng C", "gatec", "gatec", "Góc ngoài cổng theo ảnh chính diện. Biển Cổng C nằm trên trụ gạch bên phải. Cánh cổng trong game tự trượt khi bạn lại gần.", 1152, 648, false], ["Toàn tuyến", "over", "condao", "Từ trái qua phải là sân Futsal, vườn cau, nhà xe số 3, B1 và lối ra Cổng B. Vị trí và kích thước được ước lượng từ ảnh và video.", 1152, 648, false]];
 const el=id=>document.getElementById(id);
 if(location.protocol==='file:')el('game').hidden=true;
 function split(){
@@ -71,7 +71,7 @@ function show(i){
  const [title,key,view,text,w,h,compare]=photos[i];
  el('scene').style.aspectRatio=w+'/'+h;
  el('compare').hidden=!compare;el('split').value=40;
- el('guide').textContent=compare?'Chọn từng góc để xem mô hình.':'Góc nhìn bổ sung trong game, dựng theo sa bàn và ảnh thực tế.';
+ el('guide').textContent=compare?'Chọn từng góc để xem mô hình.':'Ảnh chụp trong game · Chọn một điểm để xem gần hơn.';
  el('photo').src=el('full').href=''+key+'.jpg';
  el('photo').alt=title+' · Game 3D';
  if(compare){
