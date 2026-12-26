@@ -16,7 +16,22 @@ export function prepareRoute(nodes) {
   }
   return nodes;
 }
+// Bảng hội thao treo dưới mái đón không có ngoài thực tế và che cửa, năm vòng màu: bỏ các tam giác của nó.
+function hideEventBanner(sports){
+  sports.traverse(m=>{
+    if(!m.isMesh)return;
+    const p=m.geometry.attributes.position,index=m.geometry.index;
+    const inside=i=>Math.abs(p.getX(i))<2.72&&p.getY(i)>3.08&&p.getY(i)<4.22&&p.getZ(i)>19.28&&p.getZ(i)<19.4;
+    const keep=[];
+    for(let t=0;t<index.count;t+=3){
+      const a=index.getX(t),b=index.getX(t+1),c=index.getX(t+2);
+      if(!(inside(a)&&inside(b)&&inside(c)))keep.push(a,b,c);
+    }
+    if(keep.length<index.count)m.geometry.setIndex(keep);
+  });
+}
 export function sportsEntrance(g,route,L,D,addCol,addWalk,plaster){
+  hideEventBanner(route.Sports);
   g.add(route.Sports);
   const dz=D*.5;
   sportsDoors(g,dz);
@@ -79,32 +94,34 @@ export function registerB1(route,{scene,x,z,lbl,reg,addCol,addWalk}){
 let entranceUpdate;
 export function moveEntry(point,dt){if(entranceUpdate)entranceUpdate(point,dt)}
 function sportsDoors(g,dz){
-  const panes=[],metal=new T.MeshStandardMaterial({color:0x576267,metalness:.34,roughness:.28}),
-    tint=new T.MeshStandardMaterial({color:0x193a48,roughness:.27,transparent:true,opacity:.86,depthWrite:false}),
-    blue=new T.MeshStandardMaterial({color:0x8fb4c0,roughness:.43}),unit=new T.BoxGeometry();
+  // Bốn cánh sắt xám: dưới bịt tôn, trên là song sắt (ảnh thật); mỗi cặp cánh trượt cùng nhau.
+  const panes=[],steel=new T.MeshStandardMaterial({color:0x9aa3a8,metalness:.25,roughness:.55}),
+    rail=new T.MeshStandardMaterial({color:0x6d777c,metalness:.3,roughness:.5}),
+    dim=new T.MeshStandardMaterial({color:0x39444a,roughness:.8,transparent:true,opacity:.55,depthWrite:false}),unit=new T.BoxGeometry();
   function part(parent,x,y,z,w,h,d,material){
     const m=new T.Mesh(unit,material);
     m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);m.receiveShadow=true;
   }
   // Finish the side/rear wall above the indoor court's ceiling, under the ridge.
   part(g,0,10.06,0,33.68,.34,dz*2, new T.MeshStandardMaterial({color:0xe6e5dc}));
-  part(g,0,2.89,dz+.09,6.49,.18,.17,metal);
+  part(g,0,2.87,dz+.125,3.62,.13,.25,rail);
   for(const s of [-1,1]){
-    for(const fixed of [true,false]){
-      const p=new T.Group();g.add(p);
-      p.position.set(s*(fixed?2.412:.805),1.609,dz+(fixed?.067:.172));
-      part(p,0,0,0,1.56,2.32,.023,tint);
-      part(p,0,0,.023,.019,2.34,.017,metal);
-      part(p,0,-.051,.029,1.57,.047,.014,blue);
-      for(const a of [-1,1]){
-        part(p,.783*a,0,0,.041,2.38,.058,metal);
-        part(p,0,1.177*a,0,1.604,.056,.066,metal);
-      }
-      if(!fixed){
-        part(p,-s*.649,-.04,.071,.036,.5,.044,metal);
-        panes.push(p);
-      }
+    part(g,s*1.745,1.62,dz+.125,.11,2.44,.25,rail);
+    const p=new T.Group();g.add(p);p.position.set(s*.805,1.609,dz+.215);
+    const bars=[];const bar=(x,y,w,h)=>bars.push([x,y,w,h]);
+    for(const c of [-.395,.395]){
+      part(p,c,-.74,0,.76,.86,.03,steel);
+      part(p,c,.42,-.008,.72,1.44,.006,dim);
+      for(const a of [-.37,.37])bar(c+a,0,.045,2.38);
+      for(const y of [-1.165,-.3,1.165])bar(c,y,.78,.05);
+      for(let i=-3;i<=3;i++)bar(c+i*.092,.43,.013,1.44);
+      for(let i=1;i<8;i++)bar(c,-.3+i*.183,.72,.011);
     }
+    const im=new T.InstancedMesh(unit,steel,bars.length),M=new T.Matrix4();
+    bars.forEach(([x,y,w,h],i)=>im.setMatrixAt(i,M.makeScale(w,h,.036).setPosition(x,y,.012)));
+    im.receiveShadow=true;p.add(im);
+    part(p,-s*.72,-.1,.045,.03,.2,.04,rail);
+    panes.push(p);
   }
   let openness=0;
   const x=g.position.x,z=g.position.z+dz;

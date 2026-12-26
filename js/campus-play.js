@@ -80,7 +80,7 @@ export function playUI(api){
   $('mxb').innerHTML=icon('expand');$('tour').querySelector('i').innerHTML=icon('play');
   $('mxb').setAttribute('aria-label','Phóng to bản đồ');
   const walkIcon=$('walk').querySelector('i').innerHTML;
-  const locations={...{"docsoi": "Dốc bên trái H1", "daosen": "Đá và sen", "vomxanh": "Hướng B5", "toancanhh1": "Toàn cảnh sân H1"},...{"letraobang": "Lễ trao bằng H1", "daitan": "Sen hồng", "quacong": "Qua cổng chào", "banghoa": "Góc chụp kỷ niệm", "loihoclieu": "Lối sang Học liệu", "vienho": "Bờ hồ H1", "honbo": "Hòn non bộ", "hacsen": "Vườn nhìn về B4"},buoitoi:'Cửa hàng tối',b5dem:'B5 lên đèn',daya1:'Dãy A1',loia1:'Đường trước A1',congchao:'Cổng chào',dongthap:'Chữ Đồng Tháp',sanhh1:'Sảnh H1',hosen:'Hồ sen',vuonhac:'Vườn hạc',hoclieu:'Trung tâm Học liệu',tuh1:'Từ bậc thềm',kvdrone:'H3 từ trên cao',kvwing:'Cánh trái H3',kvlake:'Từ Hồ Con Rùa',kvfield:'H3 và sân bóng',kvside:'Hông nhà H3',kvfoyer:'Sảnh H3',kvroof:'Mái H3',kvyard:'Sân H3',kvterrace:'Ban công H3',glass:'Góc kính A1',h1front:'Mái vòm H1',a1:'Sảnh A1',condao:'Đường Côn Đảo',caheo:'Hồ cá heo B1',gatec:'Cổng C',nhaxe3:'Nhà xe số 3',...{"gateb": "Cổng B", "court": "Sân B2 – B3", "store": "Cửa hàng", "b5": "Căn tin B5", "b1": "Giảng đường B1", "b2": "Giảng đường B2", "b3": "Phòng Truyền thống", "b4": "Giảng đường B4", "arch": "Vòm cờ", "full": "Toàn cảnh dãy B", "tennis": "Sân lưới", "balcony": "Hành lang B1", "lane": "Đường Cổng B"},gate:'Cổng A',model:'Sa bàn',campus:'Sân trường',arcade:'Hành lang H1',photo:'Flycam H1',top:'Bản đồ',river:'Góc cầu',over:'Tổng quan',pitch:'Sân bóng',stand:'Khán đài',miniature:'Góc sa bàn',square:'Sân A7',plan:'Sân H1 – A4'};
+  const locations={cuahang:'Biển Chị Cương',nhaxe1:'Nhà xe số 1',canteenfront:'Căn tin Chị Cương',gatebout:'Ngoài cổng B',...{"docsoi": "Dốc bên trái H1", "daosen": "Đá và sen", "vomxanh": "Hướng B5", "toancanhh1": "Toàn cảnh sân H1"},...{"letraobang": "Lễ trao bằng H1", "daitan": "Sen hồng", "quacong": "Qua cổng chào", "banghoa": "Góc chụp kỷ niệm", "loihoclieu": "Lối sang Học liệu", "vienho": "Bờ hồ H1", "honbo": "Hòn non bộ", "hacsen": "Vườn nhìn về B4"},buoitoi:'Cửa hàng tối',b5dem:'B5 lên đèn',daya1:'Dãy A1',loia1:'Đường trước A1',congchao:'Cổng chào',dongthap:'Chữ Đồng Tháp',sanhh1:'Sảnh H1',hosen:'Hồ sen',vuonhac:'Vườn hạc',hoclieu:'Trung tâm Học liệu',tuh1:'Từ bậc thềm',kvdrone:'H3 từ trên cao',kvwing:'Cánh trái H3',kvlake:'Từ Hồ Con Rùa',kvfield:'H3 và sân bóng',kvside:'Hông nhà H3',kvfoyer:'Sảnh H3',kvroof:'Mái H3',kvyard:'Sân H3',kvterrace:'Ban công H3',glass:'Góc kính A1',h1front:'Mái vòm H1',a1:'Sảnh A1',condao:'Đường Côn Đảo',caheo:'Hồ cá heo B1',gatec:'Cổng C',nhaxe3:'Nhà xe số 3',...{"gateb": "Cổng B", "court": "Sân B2 – B3", "store": "Cửa hàng", "b5": "Căn tin B5", "b1": "Giảng đường B1", "b2": "Giảng đường B2", "b3": "Phòng Truyền thống", "b4": "Giảng đường B4", "arch": "Vòm cờ", "full": "Toàn cảnh dãy B", "tennis": "Sân lưới", "balcony": "Hành lang B1", "lane": "Đường Cổng B"},gate:'Cổng A',model:'Sa bàn',campus:'Sân trường',arcade:'Hành lang H1',photo:'Flycam H1',top:'Bản đồ',river:'Góc cầu',over:'Tổng quan',pitch:'Sân bóng',stand:'Khán đài',miniature:'Góc sa bàn',square:'Sân A7',plan:'Sân H1 – A4'};
   for(const s of stops)locations[s.key]=s.title;
   
   buttons('#views [data-v]',b=>{
@@ -122,7 +122,7 @@ export function playUI(api){
   }
   $('help').onclick=()=>{close();clear();help.showModal()};
   $('instructions-list').innerHTML=[
-    ['W A S D','Di chuyển hoặc dùng cần tròn'],['Shift','Chạy nhanh hoặc tăng tốc xe'],['Space','Nhảy hoặc bốc đầu xe'],['E','Lên hoặc xuống xe'],['V','Đổi góc nhìn khi đi bộ'],['C','Ngồi hoặc đứng lên'],['O','Nhân vật và túi đồ'],['J','Mở sổ hành trình'],['F','Đóng dấu tại trạm'],['/','Tìm địa điểm'],['B','Bản đồ lớn'],['N','Tên các tòa nhà'],['H','Ẩn hoặc hiện giao diện'],['M','Nhạc nền'],['Esc','Đóng bảng hoặc thoát đi bộ']
+    ['W A S D','Di chuyển hoặc dùng cần tròn'],['Shift','Chạy nhanh hoặc tăng tốc xe'],['Space','Nhảy hoặc bốc đầu xe'],['E','Lên hoặc xuống xe'],['V','Đổi góc nhìn khi đi bộ'],['G','Hoá chim sẻ: Space bay lên, C hạ xuống, chạm mái hay cành cây để đậu'],['C','Ngồi hoặc đứng lên'],['O','Nhân vật và túi đồ'],['J','Mở sổ hành trình'],['F','Đóng dấu tại trạm'],['/','Tìm địa điểm'],['B','Bản đồ lớn'],['N','Tên các tòa nhà'],['H','Ẩn hoặc hiện giao diện'],['M','Nhạc nền'],['Esc','Đóng bảng hoặc thoát đi bộ']
   ].map(([key,title])=>'<div><kbd>'+key+'</kbd>'+title+'</div>').join('');
   $('instructions-list').insertAdjacentHTML('beforeend','<p>Kéo để xoay, chụm hai ngón để thu phóng. Chạm mặt đất khi đi bộ để tự đi tới. Chọn phong bì trên bản đồ để đến trạm dấu.</p>');
   buttons('.dismiss',el=>el.addEventListener('click',close));
@@ -226,7 +226,7 @@ export function playUI(api){
   updateScore();
   // Keyboard focus stays with text fields and dialogs. Esc closes the top layer first.
   window.addEventListener('keydown',e=>{
-    if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing||body.classList.contains('pk-on'))return;
+    if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing||body.classList.contains('pk-on')||body.classList.contains('bd-on'))return;
     const stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
     if(e.key==='Escape'){
       if($('mini').classList.contains('big'))return;
@@ -278,7 +278,7 @@ export function playUI(api){
     const tour=!walk&&viewName==='condao'&&!sel;
     const along=nav?.promenade?(point.x < -76?'Sân Futsal':point.x < -59?'Nhà xe số 3':point.x < -42?'Giảng đường B1':point.x < -30?'Hồ cá heo':'Cổng B'):null;
     const loc=walk?(along||near?.title||'Khuôn viên'):(sel?.n||locations[viewName]||'Khuôn viên');
-    const key=[walk,riding,loc,time,playerView,runOn,tour,!!along].join('.');
+    const flying=api.state.flying,key=[flying,walk,riding,loc,time,playerView,runOn,tour,!!along].join('.');
     if(key===prev)return;
     prev=key;text($('digital'),time);
     $('dayglyph').innerHTML=icon(hour>=18.5||hour<5.8?'moon':hour>=16||hour<7?'dusk':'sun');
@@ -291,6 +291,7 @@ export function playUI(api){
     $('run').setAttribute('aria-pressed',String(runOn));
     $('guide').innerHTML=tour?'<span>Futsal → Cổng B</span><i></i><span>Đi bộ tự động · 1 phút</span>':
       along?'<span>Kéo để nhìn quanh</span><i></i><span><kbd>WASD</kbd> Tự đi</span><i></i><span><kbd>Shift</kbd> Đi nhanh</span>':!walk?'<span>Kéo để xoay</span><i></i><span>Cuộn để thu phóng</span><i></i><span><kbd>B</kbd> Bản đồ</span>':
+      flying?'<span><kbd>WASD</kbd> Bay theo hướng nhìn</span><span><kbd>Space</kbd> Lên</span><span><kbd>C</kbd> Xuống</span><span><kbd>Shift</kbd> Nhanh</span><span><kbd>G</kbd> Về người</span>':
       riding?'<span><kbd>WASD</kbd> Lái xe</span><span><kbd>Shift</kbd> Tăng tốc</span><span><kbd>E</kbd> Xuống xe</span>':
       '<span><kbd>WASD</kbd> Di chuyển</span><span><kbd>Shift</kbd> Chạy</span><span><kbd>Space</kbd> Nhảy</span><span><kbd>V</kbd> Góc nhìn</span>';
   }
