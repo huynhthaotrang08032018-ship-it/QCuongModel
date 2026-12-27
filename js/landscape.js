@@ -1,3 +1,5 @@
+import {insideNX} from './parking-plan.js?v=26';
+import {inExit,palmBeds,point} from './exit-plan.js';
 import {pottery} from './b-details.js';
 import {crownLayout} from './garden-spacing.js';
 import {plan as legacyPlan} from './khat-vong.js';
@@ -26,7 +28,7 @@ export function plantCampus({THREE:T,scene,rowPlan,kvPlan=legacyPlan,S,X,Z,insid
     [1426,463,1480,547],[1661,420,1762,519],[737,698,803,760],[1034,315,1090,378]];
   function possible(x,z,r=.8) {
     const a=toPx(x),b=toPy(z);
-    return insideCampus(a,b)&&b<917&&!paved(a,b)&&!inField(x,z)&&
+    return !(x>20.48&&x<29.94&&z<-32.35&&z>-46.79)&&!insideNX(x,z,.72)&&!inExit(x,z,.34)&&insideCampus(a,b)&&b<917&&!paved(a,b)&&!inField(x,z)&&
       !reserved.some(([l,t,u,v])=>a>l&&a<u&&b>t&&b<v)&&
       !blocked(x,z,r)&&occupied.every(([u,v,rad])=>(x-u)**2+(z-v)**2>(r+rad)**2);
   }
@@ -98,7 +100,7 @@ export function plantCampus({THREE:T,scene,rowPlan,kvPlan=legacyPlan,S,X,Z,insid
   for(const [idx,[a,b,r]] of pits.entries()){
     const x=X(a),z=Z(b);
     if(paved(a,b)||blocked(x,z,.68))continue;
-    if(idx>=2&&idx<10)areca(a,b,5.93+(idx%3)*.46);
+    if(idx>=2&&idx<10)continue;
     else{
       if(idx===1){occupied.push([x,z,r/S]);anchor(x,z,.83,.83);continue}
       const size=idx===0?1.65:idx===12?.95:1.13;
@@ -196,6 +198,10 @@ export function plantCampus({THREE:T,scene,rowPlan,kvPlan=legacyPlan,S,X,Z,insid
     palmPoints.push([x,z,h]);occupied.push([x,z,.75]);
   }
 
+  // Align the trunks with the square paver cutouts, including the opposite pavement.
+  for(const [i,[u,v]] of [...palmBeds,[33.42,4.1],[33.42,12.57],[33.42,20.65],[33.42,27.35]].entries()){
+    const {x,z}=point(u,v);palmPoints.push([x,z,i<5?[7.4,7.68,6.89,6.45,6.59][i]:6.42+.34*(i%2),true]);occupied.push([x,z,.63])
+  }
   const grove=randomSource(8933);
   function mature(a,b,scale){
     const x=X(a),z=Z(b);
@@ -236,16 +242,7 @@ export function plantCampus({THREE:T,scene,rowPlan,kvPlan=legacyPlan,S,X,Z,insid
     mature(a,b,1.03+grove()*.66);
     if(trees.length>=265)break;
   }
-  // Keep high branches off the A1 roof and the H1 side exit. The taller
-  // trees are inside the open part of the court, away from the red gallery.
-  for(const [a,b,size,kind] of [
-    [1274,582,1.02,'green'],[1301,567,1.06,'green'],[1326,552,.95,'shade'],
-    [1271,526,.87,'shade']
-  ]){
-    const x=X(a),z=Z(b);
-    if(paved(a,b)||blocked(x,z,.86)||trees.some(t=>Math.hypot(a-t[0],b-t[1])<15))continue;
-    trees.push([a,b,size,kind]);anchor(x,z,.28,.28);occupied.push([x,z,1.09]);
-  }
+  // The A4 module places mature trees and benches together.
   // Trees around the open forecourt in front of A7 leave the medallion visible.
   for(const [a,b] of [[1770,578],[1813,556],[1886,593],[1880,633],[1859,692],[1792,720],[1765,687],[1859,709],[1878,754],[1750,751]]){
     const x=X(a),z=Z(b);
@@ -289,9 +286,35 @@ export function plantCampus({THREE:T,scene,rowPlan,kvPlan=legacyPlan,S,X,Z,insid
    [68.15,31.11,1.275,'green']]){
    trees.push([toPx(x),toPy(z),v,kind]);anchor(x,z,.229*v,.229*v);occupied.push([x,z,v]);
   }
+  // Retain the original planting order and move its obstacle with the trunk.
+  for(const t of trees){
+    const x=X(t[0]),z=Z(t[1]);
+    if(Math.hypot(x-27.951,z+61.367)<.1){
+      const f=furniture.find(c=>Math.hypot(c.x-x,c.z-z)<.015);
+      const centre=occupied.find(([u,v])=>Math.hypot(u-x,v-z)<.015);
+      if(!f||!centre)continue;
+      const u=26.06342,v=-61.3676;
+      t[0]=toPx(u);t[1]=toPy(v);t[2]=1.95;
+      f.x=centre[0]=u;f.z=centre[1]=v;f.hw=f.hd=.47;centre[2]=1.49;
+    }
+    if(x<-15&&x>-56&&z<-15&&z>-72&&t[3]!=='palm'&&t[3]!=='cypress'){
+      t[2]=Math.max(t[2],z<-38?1.91:1.7);
+    }
+  }
   const potB=pottery(T,batch);
   for(const pot of rowPlan.potsB)potB(...pot);
   const clearance=crownLayout(trees,palmPoints,X,Z,colliders);
+  // Keep a gap to the raised fig and lift branches above the H1 approach.
+  for(const p of clearance){
+    const d=Math.hypot(p.x-11.89,p.z+14.94);
+    if(d<11)p.radius=Math.max(.56,Math.min(p.radius,d-4.49));
+    if([[9.57,-6.52],[14.014,-5.416],[6.25,-24.71],[-1.278,-15.897],[20.57,-1.07],[3.16,-5.86]].some(([x,z])=>Math.hypot(p.x-x,p.z-z)<.03))p.highFork=true;
+  }
+  // Crown at the rear of the west stand must stop short of the sheet at v=41.48.
+  for(const p of clearance)if(Math.hypot(p.x-26.06342,p.z+61.3676)<.02){
+    // A lifted crown clears the roof. Reserve the grass strip below for roots.
+    p.radius=Math.min(3.63,p.radius);p.highFork=true;
+  }
   courtyardPlanting(T,batch,wind,rowPlan.planting,rowPlan,clearance);
   palms(scene,palmPoints,colliders,clearance.slice(trees.length));
   growTrees({T,batch,trees,X,Z,rnd,wind,MOBILE,layout:clearance});
@@ -367,19 +390,11 @@ export function plantCampus({THREE:T,scene,rowPlan,kvPlan=legacyPlan,S,X,Z,insid
   }
   for(const [i,[a,b,r]] of pits.entries()){
     const x=X(a),z=Z(b);
+    if(i>=2&&i<10)continue;
     if(i===1)fountainBush(x,z,.05,1.08,1.55,true);
     for(let k=0;k<9;k++){
       const angle=Math.PI*2*k/9,dist=r/S*.69;
       fountainBush(x+Math.sin(angle)*dist,z+Math.cos(angle)*dist,.02,Math.min(.52,dist*.42),.44,i%2===0&&k%3===1);
-    }
-  }
-  // Low planting in the courtyard preserves views into the gallery.
-  for(const [a,b,count,stepU,stepV] of [[1265,573,6,0,3.12],[1277,590,7,3.1,0],
-     [1304,583,8,2.42,-1.93],[1310,562,5,2.6,-1.78],[1301,509,6,2.55,-1.65],
-     [1264,514,6,0,3.3],[1360,583,6,2,-1.8]]){
-    for(let i=0;i<count;i++){
-      const u=a+stepU*i,v=b+stepV*i;
-      if(!paved(u,v)&&!blocked(X(u),Z(v),.5))fountainBush(X(u),Z(v),.03,.53,.59,i%4===2);
     }
   }
   function bed(s,d,side,width) {
@@ -486,8 +501,8 @@ export function plantCampus({THREE:T,scene,rowPlan,kvPlan=legacyPlan,S,X,Z,insid
       const low=window.__gfx?.low||MOBILE;
       for(const [m,n] of fronds){
         const sphere=m.boundingSphere;
-        const dist=camera.position.distanceTo(sphere.center)-sphere.radius;
-        m.count=dist>(low?55:120)?Math.ceil(n*.50):dist>(low?18:60)?Math.ceil(n*.75):n;
+        const dist=camera.position.distanceTo(sphere.center)-Math.min(36,sphere.radius);
+        m.count=dist>(low?66:99)?Math.ceil(n*.50):dist>(low?29:52)?Math.ceil(n*.75):n;
       }
       for(const m of smallDetails){
         const sphere=m.boundingSphere;

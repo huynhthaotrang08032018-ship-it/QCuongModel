@@ -41,7 +41,7 @@ function badge(parent,map,x,y,z,r,rot){
 function board(g,text,x,y,z,w,h,ry,color,back=false){
   const c=document.createElement('canvas');c.width=2048;c.height=320;
   const q=c.getContext('2d');
-  signText(q,text,1024,160,219,1980,color,back?'#888681':'#fffaf0');
+  signText(q,text,1024,160,219,1980,color,back?'#dae0e1':'#fffaf0');
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
   const m=make(0xffffff,{map:t,alphaTest:.45,emissiveMap:t,emissive:back?0x000000:0x898582,emissiveIntensity:.46});
   const p=new T.Mesh(new T.PlaneGeometry(w,h),m);p.position.set(x,y,z);p.rotation.y=ry;
@@ -51,14 +51,14 @@ function board(g,text,x,y,z,w,h,ry,color,back=false){
 
 // Three corrugated vaults with separate fascia and louvered gables.
 // Local x runs across H1. The existing entrance and interior stay in the same frame.
-function vault(g,xc,width,length,base,rise){
+function vault(g,xc,width,length,base,rise,offset=0){
   const p=[],uv=[],indices=[],faces=[],fi=[];
   const n=36;
   for(let j=0;j<=n;j++){
     const u=j/n,x=xc+width*(u-.5),y=base+rise*(1-(u*2-1)**2);
     for(const s of [-1,1]){
-      p.push(x,y,s*length*.5);uv.push(u*width/4.25,s*length/10);
-      faces.push(x,y,s*length*.5,x,base-.15,s*length*.5);
+      p.push(x,y,offset+s*length*.5);uv.push(u*width/4.25,s*length/10);
+      faces.push(x,y,offset+s*length*.5,x,base-.15,offset+s*length*.5);
     }
     if(j===n)break;
     const a=2*j;indices.push(a,a+1,a+2,a+2,a+1,a+3);
@@ -71,7 +71,7 @@ function vault(g,xc,width,length,base,rise){
     geo.setIndex(idx);geo.computeVertexNormals();
     const m=new T.Mesh(geo,mat);m.castShadow=m.receiveShadow=true;g.add(m);
   }
-  create(p,indices,sheet(0xe4e7e6),uv);
+  create(p,indices,sheet(0xf5faff),uv);
   create(faces,fi,make(0x90a7b1,{side:T.DoubleSide}));
 }
 
@@ -80,7 +80,7 @@ export function h1Exterior(g,batch,logo,lit){
   const panes=make(0x578798,{roughness:.34,metalness:.13,emissive:0xffdab3,emissiveIntensity:0});
   lit.push(panes);
   // A dark ground-floor band and vertical glazed bays below the blue panels.
-  for(const s of [-1,1]) {
+  for(const s of [1]) {
     b(.78,.58,25.6,s*21.12,4.24,0,0x243747);
     for(const [v,len] of [[-10.4,4.2],[4.83,15.22]]){
       b(.28,.42,len,s*21.1,.45,v,0x384452);
@@ -100,8 +100,9 @@ export function h1Exterior(g,batch,logo,lit){
     b(1.13,19.18,.76,s*19.8,13.86,-12.74,blue);
     b(.76,19.7,.54,s*11.46,14,-13.02,0x95c2e0);
     b(.32,19.6,.66,s*11.02,14,-13.1,0xd6e8f7);
-    b(.5,19.2,25.7,s*21.18,13.93,0,blue);
-    for(let j=0;j<6;j++)b(.39,19.38,.46,s*21.51,13.94,-11.8+j*4.72,0x588ab3);
+    b(.5,19.2,25.7,s*21.18,13.93,0,s<0?0xc1dced:blue);
+    if(s<0)continue;
+    for(let j=0;j<6;j++)b(.39,19.38,.46,s*21.51,13.94,-11.8+j*4.72,s<0?0x88b2cf:0x588ab3);
     for(let j=0;j<5;j++)b(.57,1.0,4.15,s*21.49,17.62,-9.44+j*4.72,0xc3ddeb);
   }
   for(let f=0;f<5;f++){
@@ -116,7 +117,7 @@ export function h1Exterior(g,batch,logo,lit){
       if(f===4)for(let k=-3;k<=3;k++)b(wide,.057,.069,u,y+k*.19,z-.17,edge);
     }
     b(1.67,1.88,.125,0,y,-13.23,f%2?chalk:0xc9deea);
-    for(const s of [-1,1])for(let k=0;k<5;k++){
+    for(const s of [1])for(let k=0;k<5;k++){
       const v=-9.44+4.72*k;
       b(.13,1.76,2.34,s*21.49,y,v,frame);
       b(.135,1.56,2.21,s*21.59,y,v,f===4?0x5e767a:panes);
@@ -125,6 +126,71 @@ export function h1Exterior(g,batch,logo,lit){
       if(f===4)for(let i=-3;i<=3;i++)b(.12,.063,2.24,s*21.68,y+.2*i,v,0xa2b0ad);
     }
   }
+  // H1, north return seen at 16.43 s. The service recess separates two different elevations.
+  const pitch=3.586, plaster=0xbdd9eb,trim=0x87abc7,reveal=0x68839b;
+  const cutout=(v,y,w,h,depth,color)=>b(depth,h,w,-21.43-depth/2,y,v,color);
+  const fanGeometry=new T.CylinderGeometry(1,1,.024,24).rotateZ(Math.PI/2);
+  const grille=make(0x3e505a);
+  function condenser(v,y,side){
+    const x=side?-22.04:-21.73;
+    const width=side?.41:1.025;
+    b(side?.948:.396,.72,width,x,y,v,0xcbd0ce);
+    const xx=x-(side?.483:.205);
+    for(let k of [-1,1]){
+      b(side?.995:.535,.048,.071,side?-21.966:-21.685,y-.381,v+k*width*.36,0x627380);
+      b(.055,.41,.068,-21.488,y-.189,v+k*width*.36,0x536c80);
+    }
+    if(side){
+      b(.032,.559,.32,xx,y,v,0x485765);
+      for(let i=0;i<7;i++)b(.035,.018,.339,xx-.012,y-.224+.072*i,v,0x919c9f);
+      return;
+    }
+    const fan=new T.Mesh(fanGeometry,grille);fan.position.set(xx,y,v+.09);fan.scale.y=.249;fan.scale.z=.252;g.add(fan);
+    for(let k=-6;k<=6;k++)b(.025,.014,.484*Math.sqrt(1-k*k/45),xx-.021,y+.036*k,v+.09,0x89959b);
+    b(.031,.057,.149,xx,y+.236,v-.348,0x74a1b0);
+  }
+  for(let j=-3;j<=3;j++){
+    const v=j*pitch,rich=j>0,air=j===0;
+    const depth=rich?.756:.526,shade=rich?0xa8cce6:plaster;
+    const strip=(a,z)=>cutout(v,(a+z)/2,pitch-.008,z-a,depth,shade);
+    let lower=4.421;
+    for(let f=0;f<4;f++){
+      const y=6.55+3.75*f,h=air?2.356:1.986,span=air?3.049:2.419;
+      strip(lower,y-h/2);lower=y+h/2;
+      for(const dir of [-1,1])cutout(v+dir*(pitch+span)*.25,y,(pitch-span)*.5-.009,h,depth,shade);
+      if(air){
+        cutout(v,y,span,h,.062,0x4a5b6a);
+        for(let a of [-1,1])b(depth+.012,h,.073,-21.451-depth/2,y,v+a*(span/2-.041),reveal);
+        if(f===3){
+          for(let q=-9;q<=9;q++)b(.06,h,.048,-21.971,y,q*.159,0x566c78);
+          for(let q of [-.77,.77])b(.043,.045,span,-21.98,y+q,v,0x577084);
+        }else{
+          b(.049,.493,1.336,-21.544,y-.815,v,frame);
+          for(let q of [-.303,.303])b(.062,.35,.539,-21.569,y-.811,v+q,0x344955);
+          for(let side of [-1,1])for(let q of [-.424,.473])condenser(v+side*1.196,y+q,true);
+          if(f===2)condenser(v,y+.003,false);
+        }
+        continue;
+      }
+      const x=-21.652;
+      const blind=[0x8ab9c4,0x8aaeba,0x86c2c5,0x638b99,0x7197a2,0xaac6cd,0x8daeb2][(j+3+2*f)%7];
+      b(.088,h,span,x,y,v,blind);
+      for(let q=-8;q<=8;q++)b(.051,h-.046,.047,x-.057,y,v+.131*q,q%3===0?0x65909d:0xa7cbd2);
+      for(const a of [-1.171,-.586,0,.586,1.171])b(.071,h,.047,x-.115,y,v+a,edge);
+      for(let k of [-.938,.508,.939])b(.061,.052,span,x-.121,y+k,v,frame);
+      b(.421,.049,span,-21.811,y-.971,v,0xb3c5ce);
+      if(rich&&f===2){
+        for(let n=0;n<15;n++)b(.26,.087,pitch-.028,-22.197,15.123+n*.14,v,n%2?0xc0d2dc:frame);
+      }
+    }
+    strip(lower,20.56);
+    cutout(v,21.456,pitch-.026,1.774,.104,0x445765);
+    for(let n=0;n<10;n++)b(.19,.063,pitch-.023,-21.851,20.633+n*.171,v,0x778792);
+    for(let n of [-1,0,1])b(.13,1.792,.053,-21.981,21.455,v+n*1.751,0x99afbb);
+    strip(22.35,23.32);
+    if(j===-2||j===-1||j>=1)b(.388,18.841,rich?.527:.267,rich?-22.279:-22.04,13.87,v-pitch/2,rich?trim:0x99bed8);
+  }
+  b(.442,18.954,.563,-22.297,13.91,pitch*3.5,trim);
   // Longitudinal ribs follow H1's local X. In world space the projecting
   // gables, their louvres and the enamel seal look south toward A1.
   const canopy=new T.Group();
@@ -135,7 +201,24 @@ export function h1Exterior(g,batch,logo,lit){
   const arcs=[[-9.28,9.72,44.25,.34,1.43],[9.28,9.72,44.25,.34,1.43],[0,12.28,45.14,1.23,1.68]];
   for(const [center,w,len,riseY,arch] of arcs){
     const base=H+riseY;
-    vault(canopy,center,w,len,base,arch);
+    // The east vault stops short of the servicing platform in the centre.
+    if(center<0){
+      const run=(len-20.4)/2;
+      for(const dir of [-1,1]){
+        vault(canopy,center,w,run,base,arch,dir*(len-run)/2);
+        // Folded metal return on the inner edge of the two projecting arches.
+        const x=dir*10.2,path=new T.CatmullRomCurve3(Array.from({length:25},(_,i)=>{
+          const s=(i-12)/12;
+          return new T.Vector3(x,base+arch*(1-s*s),center+w*s*.5)
+        }));
+        const rim=new T.Mesh(new T.TubeGeometry(path,26,.086,6,false),make(0xc4d0d6));
+        rim.name='Diềm vòm sân kỹ thuật';rim.castShadow=true;g.add(rim);
+        for(let i=0;i<9;i++){
+          const t=(i+.5)/9;
+          b(.147,.08,w*Math.sqrt(1-t),x,base+arch*t,center,0xb7c7cc);
+        }
+      }
+    }else vault(canopy,center,w,len,base,arch);
     for(const sign of [-1,1]){
       const end=sign*len/2;
       b(.12,riseY+.16,w,end-sign*.088,H+(riseY-.16)/2,center,0x7e929c);
@@ -162,6 +245,7 @@ export function h1Exterior(g,batch,logo,lit){
       b(.45,18.84,.11,21.88,13.79,z,0xb5d9f1);
       b(.14,19.01,.064,22.09,13.86,z+.085,0x759fc1);
     }
+    if(s<0)continue;
     for(let f=0;f<5;f++){
       const y=6.55+f*3.75;
       b(.152,.123,21.43,21.67*s,y-1.024,0,0x89adc7);
@@ -176,15 +260,23 @@ export function h1Exterior(g,batch,logo,lit){
   b(.18,2.1,2.44,22.163,H-.3,0,0x668caa);
   badge(g,logo,22.94,H+.559,0,1.704,Math.PI/2);
   // The roof sign faces the sports field, as in the oblique aerial view.
-  const top=H+1.45;
-  for(let x=-17.6;x<=17.6;x+=3.2){
-    b(.122,4.19,.095,x,top+.74,-13.81,0x4c5e6a);
-    b(.134,.119,2.42,x,top+.22,-12.67,0x687985);
+  const top=H+1.54;
+  b(20.4,.125,7.04,0,H+.278,-9.92,0x667985);
+  b(20.41,.506,.22,0,H+.52,-13.39,0xb1cbd5);
+  for(const x of [-7.15,-3.65,0,3.65,7.15]){
+    b(2.09,.17,2.23,x,H+.423,-10.282,0x839399);
+    b(1.69,1.08,1.94,x,H+1.034,-10.282,0xaeb6b2);
+    b(1.37,.092,1.47,x,H+1.598,-10.282,0x465662);
+    for(let k=-4;k<=4;k++)b(.058,.06,1.49,x+.14*k,H+1.688,-10.282,0xa3b3b6);
   }
-  b(38,.12,.11,0,top+.19,-13.93,0x4e6272);
-  b(38,.12,.11,0,top+2.47,-13.97,0x86939d);
-  board(g,'ĐẠI HỌC ĐỒNG THÁP',0,top+2.46,-14.19,37.91,5.22,Math.PI,'#cb1031');
-  board(g,'ĐẠI HỌC ĐỒNG THÁP',0,top+2.46,-14.15,37.91,5.22,0,'#5f6267',true);
+  for(let x=-17.6;x<=17.6;x+=3.2){
+    b(.089,4.53,.082,x,top+.91,-6.45,0x9ba5a8);
+    b(.134,.119,1.52,x,top+.22,-5.87,0x687985);
+  }
+  b(38,.098,.11,0,top+.53,-6.48,0xa5adb5);
+  b(38,.12,.11,0,top+2.47,-6.48,0x86939d);
+  board(g,'ĐẠI HỌC ĐỒNG THÁP',0,top+2.46,-6.603,38.6,4.55,Math.PI,'#9d1020');
+  board(g,'ĐẠI HỌC ĐỒNG THÁP',0,top+2.46,-6.57,38.6,4.55,0,'#c8d1d5',true);
   b.flush();
 }
 
@@ -242,7 +334,7 @@ function adminGallery(g,b,L,F,z,depth,bays) {
 // The masonry, walkable lobby and stairwells are generated in main.js.
 export function academicWing(g,batch,o,L,D,H,addCol,logo){
   const b=batch(g),z=D*.5,n=o.f||4,F=H/n;
-  const admin=o.n==='A1'||o.x===1345;
+  const admin=o.n==='A1'||o.veranda==='admin';
   const low=o.n==='A2'||o.n==='A3';
   const band=o.veranda==='band';
   const colour=admin?0xf8f6ef:low?0xefe9de:band?0xf7f4ee:0xe2e5e4;
@@ -250,9 +342,10 @@ export function academicWing(g,batch,o,L,D,H,addCol,logo){
   const bays=Math.max(4,Math.round(L/(admin?4.6:4.12)));
   const step=L/bays;
   if(o.n==='A1')a1Gallery(g,L,F,z,depth,bays,logo,o.youth);
-  else if(admin)adminGallery(g,b,L,F,z,depth,bays);
+  else if(admin&&!o.exitGallery)adminGallery(g,b,L,F,z,depth,bays);
   for(const s of (admin||low?[1,-1]:[1])){
     const d=s===1?depth:Math.min(depth,1.05);
+    if((o.exitGallery&&s===1)||(o.n==='A2'&&s===-1))continue;
     for(let j=0;j<=bays;j++){
       const x=-L/2+j*step;
       const lift=Math.abs(x)<1.95?F:0;

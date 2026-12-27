@@ -120,7 +120,7 @@ export function growTrees({T,batch,trees,X,Z,rnd,wind,MOBILE,layout}) {
   for(const [idx,[px,py,size,kind]] of trees.entries()){
     fit=crownFit(layout[idx]);
     const x=X(px),z=Z(py),cypress=kind==='cypress',angle=rnd()*6.28;
-    if(x< -5.4 && x> -39 && z> -67 && z<78 && kind!=='cypress'){
+    if((layout[idx].highFork||x< -5.4 && x> -53 && z> -67 && z<78) && kind!=='cypress'){
       nextTree(layout[idx],size,fit);
       // Keep the existing deterministic layout outside the B courts.
       const arms=kind==='flame'?7:kind==='rain'?5:6;
@@ -305,9 +305,9 @@ function evergreenB(T,batch,wind,mobile){
    const rand=randomSource((1278+Math.round(x*71+z*817))>>>0);
    const southern=z>52&&x<-25;
    const tall=plant.kind==='shade',verge=x>-10;
-   const ht=(tall?7.27:5.87)*scale*(.93+.15*rand()),rad=Math.min(5.87,r);
+   const ht=(plant.highFork?8.47:tall?7.27:5.87)*scale*(.93+.15*rand()),rad=Math.min(5.87,r);
    const R=Math.min(.336,(tall?.146:.204)*scale),variety=rand();
-   const tint=variety<.33?0x91989a:variety<.66?0x999e88:0xa5afa3;
+   const tint=variety<.33?0xd2d6d2:variety<.66?0xdbd5bd:0xe1e6df;
    const pt=(u,y,v)=>new T.Vector3(x+u,y,z+v);
    function limb(base,end,width,major=false){
      const delta=end.clone().sub(base),mid=base.clone().lerp(end,.5);
@@ -326,7 +326,7 @@ function evergreenB(T,batch,wind,mobile){
    // canopy clear so the address signs remain legible from the opposite kerb.
    for(let j=0;j<10;j++){
      const a=aa+j*2.4+rand()*.4,dist=rad*(.56+.16*rand())*(j===9?.23:j>6?.67:1);
-     const reach=j<6?ht*(.622+rand()*.157):ht*(.812+rand()*.124);
+     const reach=j<6?ht*((plant.highFork?.751:.622)+rand()*.157):ht*(.812+rand()*.124);
      const coord=(ang,d,y)=>pt(d*sin(ang),y,d*cos(ang));
      const start=fork.clone().lerp(knee,.23*rand());
      const elbow=coord(a+.35*rand(),dist*.39,reach*.738),main=coord(a,dist*.738,reach*.887);

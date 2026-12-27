@@ -154,6 +154,24 @@ function entrance(g,b,addWalk,addCol,logo){
  const pebbleMat=new T.MeshStandardMaterial({map:pebbles,bumpMap:pebbles,bumpScale:.016,roughness:.89});
  const leaf=b.batch(new T.PlaneGeometry(1,1),new T.MeshLambertMaterial({map:leafSpray(T,'bush'),side:T.DoubleSide,alphaTest:.38}));
  const pot=b.batch(new T.LatheGeometry([[.001,0],[.377,0],[.35,.083],[.29,.18],[.426,.229],[.581,.44],[.61,.589],[.69,.616],[.69,.671],[.61,.671],[.57,.578],[.001,.567]].map(([x,y])=>new T.Vector2(x,y)),28));
+ // Sun-bleached lawn and disturbed earth around the trunk and the pot.
+ const groundTexture=map(256,512,(c,w,h)=>{
+  const rand=randomSource(1591);
+  plank(c,0,0,w,h,0,'#728448');
+  for(let j=0;j<690;j++){
+   spot(c,w*rand(),h*rand(),3+rand()*14,j%2?'#89935732':'#32472321',14,rand()*pi)
+  }
+  for(let [x,y] of [[117,371],[128,109]]){
+   const shadow=c.createRadialGradient(x,y,0,x,y,79);
+   shadow.addColorStop(0,'#3e311fcc');shadow.addColorStop(.48,'#352f1d99');shadow.addColorStop(1,'#34371700');
+   c.fillStyle=shadow;c.fillRect(x-80,y-80,160,160);
+  }
+  for(let j=0;j<61000;j++){
+   const u=w*rand(),v=h*rand();
+   c.fillStyle=j%3?'#c3c9783f':'#24381d63';c.fillRect(u,v,.84,1.4+rand()*1.37);
+  }
+ });
+ const turf=new T.MeshStandardMaterial({map:groundTexture,roughness:.94,bumpMap:groundTexture,bumpScale:.019});
  const stoneColors=[0x827f7b,0x99918b,0x6f7173,0x828080,0x9a9792];
  for(const s of [-1,1]){
    const u=s*10.569,x=s*13.403;
@@ -163,6 +181,7 @@ function entrance(g,b,addWalk,addCol,logo){
    for(const xx of [9.185,11.956])box(s*xx,.293,4.43,.068,.137,5.115,0,0x777778,.04768);
    box(x,.277,3.73,2.797,.238,6.456,0,0x667938);
    addWalk(g,x,3.73,1.397,3.228,.397);
+   attach(g,new T.PlaneGeometry(2.727,6.32).rotateX(-pi/2),turf,x,.399,3.73,0,false);
    for(const t of [-1,1]){
     for(let j=0;j<22;j++)box(x+1.399*t,.31,.648+j*.294,.123,.243,.29,0,stoneColors[Math.floor(rn()*5)]);
     for(let j=0;j<10;j++)box(x-1.26+j*.28,.31,3.726+t*3.212,.277,.243,.123,0,stoneColors[Math.floor(rn()*5)]);
@@ -176,6 +195,44 @@ function entrance(g,b,addWalk,addCol,logo){
    }
    const t=x+.111*s,z=s<0?5.19:4.925;
    addCol(g,t,z,.223,.214);
+   if(s<0){
+    const bark=0x766049, forks=randomSource(3690);
+    for(let k=0;k<40;k++){
+      const a=2.399*k,rr=.24+Math.abs(Math.sin(k*6.21))*.935;
+      box(t+rr*Math.cos(a),.406,z+rr*Math.sin(a),.024,.012,.071,a,k%3?0xb09357:0x9b703c)
+    }
+    const hub=[t-.021,1.006,z+.01];
+    for(let k=0;k<7;k++){
+     const q=k*2.399;
+     b.beam([t+.32*Math.sin(q),.394,z+.31*Math.cos(q)],[t+.095*Math.sin(q),.713,z+.098*Math.cos(q)],.074,bark);
+    }
+    b.beam([t,.389,z],hub,.168,0x69533d);
+    b.beam(hub,[t+.12,2.41,z-.08],.128,bark);
+    b.beam([t+.12,2.41,z-.08],[t+.69,3.72,z-.19],.081,bark);
+    for(let i=0;i<16;i++){
+     const q=i*2.399,dx=Math.sin(q),dz=Math.cos(q),low=i<7;
+     const r=low?1.31+.76*forks():.67+1.09*forks();
+     const base=low?hub:i%2?[t+.12,2.41,z-.08]:[t+.545,3.385,z-.16];
+     const tip=[t+r*dx,low?1.367+forks()*.52:3.296+forks()*1.94,z+r*dz];
+     const bend=[t+dx*r*.604,low?1.086+forks()*.13:(base[1]+tip[1])*.5,z+dz*r*.51];
+     b.beam(base,bend,low?.06:.04,bark);b.beam(bend,tip,low?.043:.023,bark);
+     if(!low)for(let n=0;n<4;n++)leaf(bend[0]+Math.cos(n)*.17,bend[1]+.1*n,bend[2]+Math.sin(n)*.14,.604,.536,.57,n,0xb4ce75,n*.33,n*.34);
+     for(let j=-1;j<=1;j++){
+      const u=tip[0]+j*.433*dz,v=tip[2]-j*.439*dx,h=tip[1]+forks()*.263;
+      b.beam(bend,[u,h,v],.016,bark);
+      if(!low)for(let n=-1;n<2;n++){
+        const dv=.225*n;
+        b.beam([u,h,v],[u+dv,h+.248,v-dv],.009,bark);
+        leaf(u+dv,h+.23,v-dv,.421,.32,.42,q+.15*n,0xcfdf81,n*.73,.25);
+      }
+      for(let k=0;k<(low?12:10);k++){
+       const a=k*2.399,dr=forks()*.448;
+       leaf(u+dr*Math.sin(a),h+forks()*.5-.211,v+dr*Math.cos(a),low?.781:.694,low?.726:.613,.72,a,[0x96b862,0xb5ca82,0xc1d483,0x89a966][k%4],forks()*2-1,forks()*1.85-1);
+      }
+     }
+    }
+    continue;
+   }
    b.beam([t,.34,z],[t+.151*s,1.64,z+.174],.164,0x594337);
    for(let i=0;i<9;i++){
     const a=i*2.4,dx=Math.sin(a),dz=Math.cos(a),h=(i%3===0?2.42:3.456)+rn()*.724,rad=i%3===0?1.17:.78;
@@ -202,9 +259,10 @@ function entrance(g,b,addWalk,addCol,logo){
    }
  });
  const upper=map(1024,152,(c,w,h)=>{
-  plank(c,0,0,w,h,0,gradient(c,0,h,'#153753','#407287'));badge(c,logo,125,49,39);
-  letter(c,'TRƯỜNG ĐẠI HỌC ĐỒNG THÁP',126,106,15,220,'white');
-  letter(c,'DONG THAP UNIVERSITY',126,131,13,201,'white');
+  plank(c,0,0,w,h,0,gradient(c,0,h,'#153753','#407287'));
+  plank(c,0,0,128,h,0,'#12406e');badge(c,logo,64,48,38);
+  letter(c,'TRƯỜNG ĐẠI HỌC ĐỒNG THÁP',64,106,12,118,'white');
+  letter(c,'DONG THAP UNIVERSITY',64,128,10,109,'white');
   for(let j=0;j<7;j++)plank(c,347+j*63,18+j*11,63,133-j*11,2,'#b5d3d34f');
   for(let i=0;i<5;i++)plank(c,404,44+i*12,193-i*16,3,0,'#d7efe794');
  });

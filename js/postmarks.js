@@ -7,7 +7,7 @@ import {randomSource} from './garden-utils.js';
 // Model units are metres. The approach is also used by the route planner.
 export const stops=[
   ['gate','Cổng A','Khởi đầu',53,58.15,.48,55,61,'#24709a','anh/gate.jpg'],
-  ['garden','Sân H1 – A4','Góc sân xanh',85.35,-13.25,-.73,84,-10,'#27836b','san-trong/court.jpg'],
+  ['garden','Sân H1 – A4','Góc sân xanh',69.1,-6.9,-.73,68.1,-5.15,'#27836b','san-trong/court.jpg'],
   ['kv','Nhà Khát Vọng','Vươn cao',128.65,-31.25,-1.13,126,-33,'#b44836','anh/kv-h3.jpg'],
   ['h2','Sảnh H2','Giờ lên lớp',154.75,-2.55,-.16,155,1,'#77539f','anh/h2.jpg'],
   ['futsal','Sân Futsal','Giờ thể thao',-106.2,63.56,.86,-103,63.21,'#bc6a1b','anh/futsal.jpg']

@@ -79,17 +79,35 @@ import {crownFit} from './garden-spacing.js';
 export function palms(scene,points,colliders,layout){
   const group=new T.Group();group.name='Cau cảnh';group.userData.noGround=true;scene.add(group);
   const rnd=randomSource(265),mat=new T.MeshStandardMaterial({roughness:.91});
-  const barkMap=canvasMap(T,256,(c,s)=>{
+  const barkMap=canvasMap(T,512,(c,s)=>{
     const random=randomSource(39);
-    c.fillStyle='#bcb498';c.fillRect(0,0,s,s);
+    c.fillStyle='#9f9c91';c.fillRect(0,0,s,s);
     for(let k=0;k<76;k++){
-      const y=k*3.4;
-      c.fillStyle=k%4?'#716655':'#938771';c.fillRect(0,y,s,random()*1.47);
-      c.fillStyle='#e1dbc2';c.fillRect(0,y+1.25,s,.69);
+      const y=k*6.75+random()*1.22;
+      c.fillStyle=k%4?'#776f67':'#938b7e';c.fillRect(0,y,s,random()*1.24);
+      c.fillStyle='#c4beb0';c.fillRect(0,y+1.25,s,.64);
+    }
+    for(let k=0;k<26541;k++){
+      c.fillStyle=['#4846424e','#ece6db6c','#62584c67','#534c4124'][k%4];
+      c.fillRect(random()*s,random()*s,1+random()*7,.68+random()*1.22);
     }
   });
   const trunk=instances(T,group,new T.CylinderGeometry(.153,.223,1,12),
-    new T.MeshStandardMaterial({map:barkMap,roughness:.88}),{cast:true});
+    new T.MeshStandardMaterial({map:barkMap,bumpMap:barkMap,bumpScale:.008,roughness:.88}),{cast:true});
+  // Tile bark in height for the lower parts seen from a few centimetres away.
+  const ringMap=canvasMap(T,512,c=>{
+    const r=randomSource(746);c.fillStyle='#9b918a';c.fillRect(0,0,512,512);
+    for(let j=0;j<32000;j++){
+     c.fillStyle=['#5d53511a','#eee7d541','#6c585135','#4b41412a'][j%4];
+     c.fillRect(512*r(),512*r(),r()*6,r()*1.6+.26)
+    }
+    for(let j=0;j<7;j++){
+     const k=j*72+8;
+     c.fillStyle='#5449485e';c.fillRect(0,k,512,1.52);c.fillStyle='#e3e0db65';c.fillRect(0,k+2,512,1);
+    }
+  });
+  ringMap.wrapT=T.RepeatWrapping;ringMap.repeat.y=6;ringMap.anisotropy=8;
+  const slimStem=instances(T,group,new T.CylinderGeometry(.086,.117,1,20),new T.MeshStandardMaterial({map:ringMap,bumpMap:ringMap,bumpScale:.002,roughness:.84,name:'Cau · vân vòng'}),{cast:true});
   // Pinnate fronds with independent tapered leaflets. The midrib follows
   // an arch along Z, and the edges fold down on either side of it.
   const leaves=canvasMap(T,512,c=>{
@@ -122,20 +140,20 @@ export function palms(scene,points,colliders,layout){
   const bunch=instances(T,group,strip,leaf,{cast:true,cell:80});
   const crown=instances(T,group,new T.CylinderGeometry(.114,.192,1,12),mat,{cast:true});
   const cut=instances(T,group,new T.CylinderGeometry(.135,.179,1,9),mat);
-  for(const [idx,[x,z,height]] of points.entries()){
+  for(const [idx,[x,z,height,slim]] of points.entries()){
     const fit=crownFit(layout[idx]);
     const h=height??(6.4+2.9*rnd());
-    trunk(x,(h-.66)/2,z,1,h-.66,1,0,0xe8e3d7);
-    crown(x,h-.34,z,1,1.31,1,0,0x829651);
-    for(let j=0;j<3;j++)cut(x,h-.82+.114*j,z,1.18,.099,1.18,0,j===2?0x8d7b4e:0x9e8f73);
+    (slim?slimStem:trunk)(x,(h-.66)/2,z,1,h-.66,1,0,slim?0xf2f0ed:0xe2dfdb);
+    crown(x,h-.34,z,slim?.65:1,1.31,slim?.65:1,0,0x829651);
+    for(let j=0;j<3;j++)cut(x,h-.82+.114*j,z,slim?.74:1.18,.099,slim?.74:1.18,0,j===2?0x8d7b4e:0x9e8f73);
     for(let k=0;k<18;k++){
       const u=k/17;
-      bunch(x,h+.22-u*.29,z,.87+rnd()*.33,2.27+u*.35,2.31+u*.6+rnd()*.46,
+      bunch(x,h+.22-u*.29,z,.87+rnd()*.33,(2.27+u*.35)*(slim?.55:1),(2.31+u*.6+rnd()*.46)*(slim?.708:1),
           2.39996*k+x*.56,k<5?0xe2ea94:k<12?0xb1cc86:0x92b186,
-          -1.37+1.92*Math.sqrt(u)+rnd()*.18,(rnd()-.5)*.24,fit);
+          -1.37+(slim?1.49:1.92)*Math.sqrt(u)+rnd()*.18,(rnd()-.5)*.24,fit);
     }
     fit.finish();
-    colliders.push({x,z,hw:.21,hd:.21,r:0,garden:true});
+    colliders.push({x,z,hw:slim?.168:.21,hd:slim?.168:.21,r:0,garden:true});
   }
-  trunk.finish();bunch.finish();crown.finish();cut.finish();
+  trunk.finish();slimStem.finish();bunch.finish();crown.finish();cut.finish();
 }

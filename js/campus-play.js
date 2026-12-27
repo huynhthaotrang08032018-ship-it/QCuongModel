@@ -80,7 +80,7 @@ export function playUI(api){
   $('mxb').innerHTML=icon('expand');$('tour').querySelector('i').innerHTML=icon('play');
   $('mxb').setAttribute('aria-label','Phóng to bản đồ');
   const walkIcon=$('walk').querySelector('i').innerHTML;
-  const locations={...{"docsoi": "Dốc bên trái H1", "daosen": "Đá và sen", "vomxanh": "Hướng B5", "toancanhh1": "Toàn cảnh sân H1"},...{"letraobang": "Lễ trao bằng H1", "daitan": "Sen hồng", "quacong": "Qua cổng chào", "banghoa": "Góc chụp kỷ niệm", "loihoclieu": "Lối sang Học liệu", "vienho": "Bờ hồ H1", "honbo": "Hòn non bộ", "hacsen": "Vườn nhìn về B4"},buoitoi:'Cửa hàng tối',b5dem:'B5 lên đèn',daya1:'Dãy A1',loia1:'Đường trước A1',congchao:'Cổng chào',dongthap:'Chữ Đồng Tháp',sanhh1:'Sảnh H1',hosen:'Hồ sen',vuonhac:'Vườn hạc',hoclieu:'Trung tâm Học liệu',tuh1:'Từ bậc thềm',kvdrone:'H3 từ trên cao',kvwing:'Cánh trái H3',kvlake:'Từ Hồ Con Rùa',kvfield:'H3 và sân bóng',kvside:'Hông nhà H3',kvfoyer:'Sảnh H3',kvroof:'Mái H3',kvyard:'Sân H3',kvterrace:'Ban công H3',glass:'Góc kính A1',h1front:'Mái vòm H1',a1:'Sảnh A1',condao:'Đường Côn Đảo',caheo:'Hồ cá heo B1',gatec:'Cổng C',nhaxe3:'Nhà xe số 3',...{"gateb": "Cổng B", "court": "Sân B2 – B3", "store": "Cửa hàng", "b5": "Căn tin B5", "b1": "Giảng đường B1", "b2": "Giảng đường B2", "b3": "Phòng Truyền thống", "b4": "Giảng đường B4", "arch": "Vòm cờ", "full": "Toàn cảnh dãy B", "tennis": "Sân lưới", "balcony": "Hành lang B1", "lane": "Đường Cổng B"},gate:'Cổng A',model:'Sa bàn',campus:'Sân trường',arcade:'Hành lang H1',photo:'Flycam H1',top:'Bản đồ',river:'Góc cầu',over:'Tổng quan',pitch:'Sân bóng',stand:'Khán đài',miniature:'Góc sa bàn',square:'Sân A7',plan:'Sân H1 – A4'};
+  const locations={nxin:'Nhà xe 1 · Lối chính',nxwide:'Gian đỗ · Toàn cảnh',nxcross:'Gian đỗ · Nhìn chéo',nxstreet:'Trạm nhà xe số 1',nxside:'Lối bên trạm',nxgrove:'Cây bên thùng rác',nxentrance:'Qua làn vào',nxoffice:'Phòng trực',nxsteel:'Hệ vì kèo',nxwalk:'Mái cong cạnh H1',nxtile:'H1 · Cửa bên',nxroot:'Cây cạnh mái H1',h1lotus:'H1 · Kính hoa sen',canteenroad:'Từ căn tin đến trạm',h1court:'H1 · Hàng cau',h1upper:'H1 · Tầng trên',h1curve:'H1 · Đường cong',nxback:'Nhìn về trạm',ra4goc:'Gốc cau và ô đất',ra4dau:'Qua thân cau',ra4san:'Từ sảnh A4',ra4loi:'Lối ra A4',ra4doi:'Dãy đối diện',ra4via:'Rãnh thoát nước',ra4hien:'Mái hiên · Từ bên đường',ra4che:'Mái hiên · Qua vạch',ra4dinh:'Nhìn thẳng đầu vòm',ra4khung:'Chân cột và giằng',ra4duoi:'Lối dưới mái',ra4mai:'Mái che xanh',ra4vach:'Vạch qua đường',ra4ho:'Nhìn về Khát Vọng',ra4phai:'Hàng cau A4',ra4cau:'Hành lang và cây',ra4chau:'Chậu đá',ra4thap:'Phía tháp kính',ra4cao:'Toàn tuyến A4',a4bien:'Sảnh chính A4',a4cao:'Qua gốc cây',a4bac:'Bậc thang A4',a4doc:'A4 · Dọc hành lang',a4sanh:'A4 · Sảnh cong',a4cay:'A4 · Sân trong',a4thang:'A4 · Thang ngoài',a4vom:'Mái vòm nhà xe',a4hong:'Hông H1',a4tren:'H1 và A4 từ trên cao',cuahang:'Biển Chị Cương',nhaxe1:'Nhà xe số 1',canteenfront:'Căn tin Chị Cương',gatebout:'Ngoài cổng B',...{"docsoi": "Dốc bên trái H1", "daosen": "Đá và sen", "vomxanh": "Hướng B5", "toancanhh1": "Toàn cảnh sân H1"},...{"letraobang": "Lễ trao bằng H1", "daitan": "Sen hồng", "quacong": "Qua cổng chào", "banghoa": "Góc chụp kỷ niệm", "loihoclieu": "Lối sang Học liệu", "vienho": "Bờ hồ H1", "honbo": "Hòn non bộ", "hacsen": "Vườn nhìn về B4"},buoitoi:'Cửa hàng tối',b5dem:'B5 lên đèn',daya1:'Dãy A1',loia1:'Đường trước A1',congchao:'Cổng chào',dongthap:'Chữ Đồng Tháp',sanhh1:'Sảnh H1',hosen:'Hồ sen',vuonhac:'Vườn hạc',hoclieu:'Trung tâm Học liệu',tuh1:'Từ bậc thềm',kvdrone:'H3 từ trên cao',kvwing:'Cánh trái H3',kvlake:'Từ Hồ Con Rùa',kvfield:'H3 và sân bóng',kvside:'Hông nhà H3',kvfoyer:'Sảnh H3',kvroof:'Mái H3',kvyard:'Sân H3',kvterrace:'Ban công H3',glass:'Góc kính A1',h1front:'Mái vòm H1',a1:'Sảnh A1',condao:'Đường Côn Đảo',caheo:'Hồ cá heo B1',gatec:'Cổng C',nhaxe3:'Nhà xe số 3',...{"gateb": "Cổng B", "court": "Sân B2 – B3", "store": "Cửa hàng", "b5": "Căn tin B5", "b1": "Giảng đường B1", "b2": "Giảng đường B2", "b3": "Phòng Truyền thống", "b4": "Giảng đường B4", "arch": "Vòm cờ", "full": "Toàn cảnh dãy B", "tennis": "Sân lưới", "balcony": "Hành lang B1", "lane": "Đường Cổng B"},gate:'Cổng A',model:'Sa bàn',campus:'Sân trường',arcade:'Hành lang H1',photo:'Flycam H1',top:'Bản đồ',river:'Góc cầu',over:'Tổng quan',pitch:'Sân bóng',stand:'Khán đài',miniature:'Góc sa bàn',square:'Sân A7',plan:'Sân H1 – A4'};
   for(const s of stops)locations[s.key]=s.title;
   
   buttons('#views [data-v]',b=>{
@@ -226,7 +226,7 @@ export function playUI(api){
   updateScore();
   // Keyboard focus stays with text fields and dialogs. Esc closes the top layer first.
   window.addEventListener('keydown',e=>{
-    if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing||body.classList.contains('pk-on'))return;
+    if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing||body.classList.contains('pk-on')||body.classList.contains('bd-on'))return;
     const stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
     if(e.key==='Escape'){
       if($('mini').classList.contains('big'))return;
@@ -275,8 +275,10 @@ export function playUI(api){
       }
     }
     const secs=Math.round(hour*60)%1440,time=String(Math.floor(secs/60)).padStart(2,'0')+':'+String(secs%60).padStart(2,'0');
-    const tour=!walk&&viewName==='condao'&&!sel;
-    const along=nav?.promenade?(point.x < -76?'Sân Futsal':point.x < -59?'Nhà xe số 3':point.x < -42?'Giảng đường B1':point.x < -30?'Hồ cá heo':'Cổng B'):null;
+    const street=!walk&&!sel&&['ra4san','ra4phai'].includes(viewName);
+    const line=viewName==='ra4san'?'A4 → Hồ Con Rùa':'A4 → Hàng cau';
+    const tour=street||!walk&&viewName==='condao'&&!sel;
+    const along=nav?.street?(nav.street==='254'?'A4 · Hồ Con Rùa':'A4 · Hàng cau'):nav?.promenade?(point.x < -76?'Sân Futsal':point.x < -59?'Nhà xe số 3':point.x < -42?'Giảng đường B1':point.x < -30?'Hồ cá heo':'Cổng B'):null;
     const loc=walk?(along||near?.title||'Khuôn viên'):(sel?.n||locations[viewName]||'Khuôn viên');
     const key=[walk,riding,loc,time,playerView,runOn,tour,!!along].join('.');
     if(key===prev)return;
@@ -286,10 +288,10 @@ export function playUI(api){
     const button=$('walk');
     button.querySelector('i').innerHTML=walk?icon('fly'):walkIcon;
     text(button.querySelector('.t'),walk?'Toàn cảnh':tour?'Đi theo tuyến':'Khám phá');
-    button.title=walk?'Trở lại toàn cảnh':tour?'Đi bộ từ sân Futsal tới Cổng B':'Khám phá bằng cách đi bộ';
+    button.title=walk?'Trở lại toàn cảnh':street?line:tour?'Đi bộ từ sân Futsal tới Cổng B':'Khám phá bằng cách đi bộ';
     text($('bike').querySelector('.t'),riding?'Xuống xe':'Xe đạp');
     $('run').setAttribute('aria-pressed',String(runOn));
-    $('guide').innerHTML=tour?'<span>Futsal → Cổng B</span><i></i><span>Đi bộ tự động · 1 phút</span>':
+    $('guide').innerHTML=street?'<span>'+line+'</span><i></i><span>Đi bộ tự động</span>':tour?'<span>Futsal → Cổng B</span><i></i><span>Đi bộ tự động · 1 phút</span>':
       along?'<span>Kéo để nhìn quanh</span><i></i><span><kbd>WASD</kbd> Tự đi</span><i></i><span><kbd>Shift</kbd> Đi nhanh</span>':!walk?'<span>Kéo để xoay</span><i></i><span>Cuộn để thu phóng</span><i></i><span><kbd>B</kbd> Bản đồ</span>':
       riding?'<span><kbd>WASD</kbd> Lái xe</span><span><kbd>Shift</kbd> Tăng tốc</span><span><kbd>E</kbd> Xuống xe</span>':
       '<span><kbd>WASD</kbd> Di chuyển</span><span><kbd>Shift</kbd> Chạy</span><span><kbd>Space</kbd> Nhảy</span><span><kbd>V</kbd> Góc nhìn</span>';

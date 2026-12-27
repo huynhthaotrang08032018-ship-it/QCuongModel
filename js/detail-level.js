@@ -40,7 +40,10 @@ export function pondDetail(root,basin,jets,dragons,monument) {
   root.add(coarse);
   let close;
   return (camera,low)=>{
-    const limit=(low?32:56)+(close?4:0);
+    // From the A4 arcade the basin detail is screened by the classroom.
+    const p=camera.position;
+    const gallery=p.y<7&&p.x>55&&p.x<99&&p.z>-26&&p.z<3;
+    const limit=(gallery?21:low?32:56)+(close?4:0);
     const next=camera.position.distanceToSquared(root.position)<limit*limit;
     if(close!==next){
       close=next;

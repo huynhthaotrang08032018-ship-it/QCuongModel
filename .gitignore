@@ -1,0 +1,26 @@
+# Local development
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.py[cod]
+*.log
+*.tmp
+*.blend[0-9]*
+*.blend@
+*.zip
+
+# Local exports and captures. Keep source/*.json.gz and tests/legacy/QA*.
+/dist/
+/out/
+/QA*/
+/captures/
+/references/

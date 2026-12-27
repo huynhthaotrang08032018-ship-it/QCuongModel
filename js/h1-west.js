@@ -1,13 +1,15 @@
+import {courtyardGlass} from './environment/finishes.js';
 import * as T from 'three';
 import {batches,attach,map,face,disc,letter,spot,star,plank,badge,slab,pi} from './court-craft.js';
-const porcelain=0xeaf2f4,slate=0x192a31,alum=0xbdcdd0,azure=0x759cc1,sky=0xa8c7e0;
+const porcelain=0xeaf2f4,slate=0x192a31,alum=0xbdcdd0,azure=0x6790b9,sky=0x9dbde0;
 const navy='#1b4374',red='#bf2438';
 
 // H1: west elevation in the axes of the original lobby. The doors are kept
 // open at u=0 and u=10.5. The fifth strip under the soffit is ventilation.
 export function studentOffice(root,logo){
  const g=new T.Group();g.name='H1 · Sảnh phía vườn sen';root.add(g);
- const {box,ball,rod,finish}=batches(g);
+ const {box,ball,rod,batch,finish}=batches(g);
+ const windowPane=batch(new T.BoxGeometry(),courtyardGlass(),false);
  // Full-height panes either side of the centre doors, and a narrow lintel.
  box(0,4.181,12.904,13.687,.51,.19,0,0x1a3038);
  for(const side of [-1,1]){
@@ -41,11 +43,15 @@ export function studentOffice(root,logo){
     const k=(f*6+j*7+(side<0?1:3))%9;
     const shade=[0x9ad1cb,0x80b5b8,0x8eaaa9,0xdfdcd5,0x88c5c6,0x688d93,0xb0bbba,0x7dbab3,0xc7cfcc][k];
     box(u,y,12.734,2.56,h+.14,.12,0,porcelain);
-    box(u,y,12.812,2.431,h,.066,0,0x284557);
+    windowPane(u,y,12.812,2.431,h,.066,0,0x365162);
+    // Recessed shadow line, folded metal sill and rubber gasket.
+    box(u,y+h*.5-.021,12.899,2.44,.042,.022,0,0x55616b);
+    box(u,y-h*.5+.032,12.948,2.486,.033,.216,0,0xd9e4e8,.08);
+    box(u,y-h*.5-.078,13.039,2.54,.036,.029,0,0x63747b);
     const n=k%4===0?1:k%4===1?0:k%3===0?2:4;
     for(const s of [-1,1])if(n){
      const w=n*.287;
-     box(u+s*(1.2-w/2),y,12.854,w,h-.05,.024,0,shade);
+     windowPane(u+s*(1.2-w/2),y,12.857,w,h-.05,.019,0,shade);
      for(let i=0;i<n;i++)box(u+s*(1.116-i*.28),y,12.876,.043,h-.072,.026,0,0x6b999e);
     }
     for(let t=-2;t<=2;t++)box(u+t*.609,y,12.917,.041,h+.01,.055,0,0xdae3e5);
@@ -54,7 +60,7 @@ export function studentOffice(root,logo){
     box(u,y-h*.5-.03,12.892,2.54,.07,.32,0,0x8faab4);
    }
    box(u,16.48,12.775,2.648,2.047,.119,0,0x859cad);
-   for(let k=0;k<15;k++)box(u,15.54+.134*k,12.953,2.65,.076,.337,0,0xe5eced,-.245);
+   for(let k=0;k<15;k++)box(u,15.54+.134*k,12.953,2.65,.076,.337,0,0xb9c6d0,-.245);
   }
  }
  for(const x of [-15.8,-5.5,4.42,12.02]){
@@ -79,12 +85,12 @@ export function studentOffice(root,logo){
   
   
   box(s*7.04,2.994,16.11,.94,.098,.78,0,0xd1dedc);
-  box(s*7.04,4.44,14.53,.34,.35,3.92,0,0x4e9f95);
+  box(s*7.04,4.44,14.53,.34,.35,3.92,0,0x667f81);
  }
- const glass=new T.MeshStandardMaterial({color:0x62bbae,opacity:.62,transparent:true,roughness:.3,depthWrite:false});
+ const glass=new T.MeshStandardMaterial({name:"Kính mái H1 · xám lục",color:0x87a8ac,opacity:.73,transparent:true,roughness:.26,metalness:.11,depthWrite:false});
  attach(g,new T.BoxGeometry(15.42,.116,4.17),glass,0,4.651,14.69);
- for(let i=0;i<=7;i++)box((i-3.5)*2.18,4.6,14.69,.121,.21,4.241,0,0x87bdb6);
- for(let i=0;i<=4;i++)box(0,4.61,12.75+i*.993,15.49,.167,.11,0,0x86aaa5);
+ for(let i=0;i<=7;i++)box((i-3.5)*2.18,4.6,14.69,.121,.21,4.241,0,0x939fa3);
+ for(let i=0;i<=4;i++)box(0,4.61,12.75+i*.993,15.49,.167,.11,0,0x839496);
  {
   const t=map(320,212,(c,w,h)=>{
    plank(c,0,0,w,h,0,'#135881');letter(c,'TƯ VẤN',160,62,54,302,'white');letter(c,'SINH VIÊN',160,143,56,302,'white');
@@ -114,23 +120,33 @@ function drum(){
 export function learningCentre(g,L,D,H,logo,addCol,addWalk){
  const {box,rod,finish}=batches(g),z=D/2,a=L/2+.77,b=D/2+1.69;
  const c=0xaac7e1,shade=0x8daecb;
- // Four pitched planes meet a short ridge, above deep eaves.
- const tile=map(256,256,(k,w,h)=>{
-  plank(k,0,0,w,h,0,'#af3344');for(let j=0;j<32;j++){
-   plank(k,j*8,0,1.5,h,0,'#77232e');plank(k,j*8+2,0,1,h,0,'#db6970');
+ // Four trapezoids surrounding a square recess with a metal curb and an inner liner.
+ const tile=map(512,512,(k,w,h)=>{
+  plank(k,0,0,w,h,0,'#a0373d');
+  for(let j=0;j<32;j++){
+   plank(k,j*16,0,2,h,0,'#77232e');plank(k,j*16+2,0,2,h,0,'#c9615f');
+   plank(k,0,j*16,w,1,0,'#882937')
   }
- });tile.wrapS=tile.wrapT=T.RepeatWrapping;tile.repeat.set(9,1);
- const red=new T.MeshStandardMaterial({map:tile,side:T.DoubleSide});
- const base=[[-a,H+.28,b],[a,H+.28,b],[a,H+.28,-b],[-a,H+.28,-b]];
- const cap=[[-2.68,H+3.32,4.64],[2.68,H+3.32,4.64]];
+ });tile.wrapS=tile.wrapT=T.RepeatWrapping;tile.anisotropy=8;
+ const red=new T.MeshStandardMaterial({name:'Học liệu · Bốn dốc',map:tile,bumpMap:tile,bumpScale:.06,side:T.DoubleSide,roughness:.39});
+ const ring=(x,z,h)=>[[-x,h,z],[x,h,z],[x,h,-z],[-x,h,-z]];
+ const base=ring(a,b,H+.28),top=ring(3.12,3.12,H+3.32);
  for(let i=0;i<4;i++){
-  const v=[base[i],base[(i+1)%4],cap[i===0||i===1?1:0],cap[i===1||i===2?1:0]];
+  const j=(i+1)%4,w=i%2?b:a,run=i%2?a:b;
+  const v=[base[i],base[j],top[j],top[i]];
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v.flat(),3));
-  const f=i%2?.5:.619;
-  geo.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,f,1,1-f,1],2));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();
+  geo.setAttribute('uv',new T.Float32BufferAttribute([-w,0,w,0,3.12,run-3.12,-3.12,run-3.12].map(t=>t/4.8),2));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();
   attach(g,geo,red,0,0,0);
  }
- box(0,H+3.353,4.64,5.42,.124,.19,0,0xd95c58);
+ for(let side of [-1,1]){
+  box(side*3.05,H+2.99,0,.14,.97,6.24,0,0x4f3c42);
+  box(0,H+2.99,side*3.05,5.96,.97,.14,0,0x4f3c42);
+  box(side*3.12,H+3.52,0,.24,.11,6.48,0,0x7e3432);
+  box(0,H+3.52,side*3.12,5.98,.11,.24,0,0x7e3432);
+  box(0,H+2.67,side*2.81,5.94,.14,.27,0,0x74777b)
+ }
+ box(0,H+2.5,0,6.15,.175,6.15,0,0x26313d);
+ for(let j=-2;j<=2;j++)box(j*1.031,H+2.661,0,.059,.14,5.36,0,0x828f99);
  box(0,H+.11,0,a*2,.328,b*2,0,0xe0e7eb);
  box(0,8.068,z+.963,21.976,.221,1.795,0,porcelain);
  for(const side of [-1,1]){

@@ -1,36 +1,72 @@
-import {finishCourt} from './h1-court.js';
-import {buildCeremony} from './h1-ceremony.js';
+import {instances as fixtureBatch} from './garden-utils.js';
+import {standRoof} from './stand-roof.js?v=28';
+import {sideH1,gateGarden} from './h1-side.js?v=28';
+import {makeParking,parkingMaps} from './parking-hall.js?v=27';
+import {parkingAngles,insideNX} from './parking-plan.js?v=26';
+import {buildExit} from './exit-a4.js';
+import {uv as exitUV,point as exitPoint,towerBase} from './exit-plan.js';
+import {updateA4,mountA4,placeA4Court,anglesA4} from './a4.js';
+import {ranges} from './environment/range.js';
+import {buildingFinish,updateFinish,groundContact} from './environment/finishes.js';
+import {finishCourt} from './h1-court.js?v=26';
+import {buildCeremony} from './h1-ceremony.js?v=26';
 import {readyB,shadeB,bSun} from './b-daylight.js';
 import {moveEntry,prepareRoute,registerB1,sportsEntrance} from './promenade.js';
 import {signText,loadVietnamese,family as FF} from './vietnamese.js';
 import {plantCourt} from './lotus-garden.js';
 import {welcome,shadeWalk} from './a1.js';
-import {studentOffice,learningCentre} from './h1-west.js';
+import {studentOffice,learningCentre} from './h1-west.js?v=28';
 import {hasH3,mountH3,stepH3,h3Plan,h3Navigation} from './h3-blender.js';
 import {makeTower,plan as originalPlan} from './khat-vong.js';
-import {buildRowB} from './row-b.js';
+import {buildRowB} from './row-b.js?v=27';
 import {pondDetail,surfaceIndex} from './detail-level.js';
 import {placePresses,stops} from './postmarks.js';
-import {playUI,icon} from './campus-play.js';
-import {frontage,courtFloor,goals,cloister} from './school-buildings.js';
+import {playUI,icon} from './campus-play.js?v=26';
+import {frontage,cloister} from './school-buildings.js';
 import {kerbside} from './avenue-life.js';
+import {buildFutsalHall} from './futsal-hall.js';
+import {createBadminton} from './badminton.js';
+import {decorateFacade} from './futsal-facade.js';
 import * as THREE from 'three';
 import {buildPaving} from './paving.js';
 import {buildCourts} from './courts.js';
 import {forestTrees} from './foliage.js';
-import {parkingAreas} from './parking.js';
-import {plantCampus} from './landscape.js';
+import {parkingAreas} from './parking.js?v=26';
+import {plantCampus} from './landscape.js?v=28';
 import {buildRiverbank,inRiver} from './riverbank.js';
-import {h1Exterior,academicWing} from './flycam-architecture.js';
+import {h1Exterior,academicWing} from './flycam-architecture.js?v=28';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {createCampusSky, lightCampus, createReflectionMap, createTreeShadows} from './campus-visuals.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {loadCast} from './anime-cast.js?v=24';
+import {installLook} from './look.js';
 // Nhân vật dựng lại trong Blender (dthu_character.py). Lỗi nạp → tự quay về mẫu khối hộp cũ.
 const CH_LOD=35,CH_LODS=[]; // quá khoảng cách này (m) thì dùng mẫu khối hộp cho nhẹ
 // tài nguyên tách riêng (web/models, web/textures) – nạp bằng fetch/Image theo URL tương đối với index.html
 // Merge opaque static geometry by material and cell. Direct-child batches keep
 // independently visible groups, ground probes and building picking intact.
+// Bake static tint into geometry before batching. Keep glow, mapped and
+// interactive materials independent (neon, glass, signs, moving doors).
+const sharedMasonry=new Map();
+function unifyMasonry(group){
+  group.traverse(o=>{
+    const m=o.material;
+    if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||m?.type!=='MeshStandardMaterial'||
+       m.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile||m.transparent||
+       m.vertexColors||m.name||m.emissive.getHex()||m.opacity!==1||m.alphaTest||
+       m.polygonOffset||!m.depthTest||!m.depthWrite||Object.values(m).some(x=>x?.isTexture))return;
+    const key=[m.side,m.roughness,m.metalness,m.flatShading,m.fog,m.toneMapped,m.shadowSide].join('/');
+    if(!sharedMasonry.has(key)){
+      const mat=m.clone();mat.color.set(0xffffff);mat.vertexColors=true;
+      mat.name='Sơn tĩnh · '+key;sharedMasonry.set(key,mat);
+    }
+    const g=o.geometry.clone(),colors=new Float32Array(g.attributes.position.count*3);
+    for(let i=0;i<colors.length;i+=3)m.color.toArray(colors,i);
+    g.setAttribute('color',new THREE.BufferAttribute(colors,3));
+    o.material=sharedMasonry.get(key);o.geometry=g;
+  });
+}
 function mergeStatic(root,cell=40,childrenOnly=false){
   root.updateMatrixWorld(true);
   const inverse=root.matrixWorld.clone().invert(),groups=new Map(),removed=new Set(),center=new THREE.Vector3();
@@ -110,6 +146,18 @@ function imgFrom(id){
     image.src=url;
   });
 }
+// Sinh viên anime (Blender → GLB): tải song song, thiếu file thì dùng lại nhân vật cũ
+const ANIME={glb:'models/anime.glb?v=24',M_school:'textures/anime/M_school.webp',M_youth:'textures/anime/M_youth.webp',M_association:'textures/anime/M_association.webp',M_flf:'textures/anime/M_flf.webp',
+  F_school:'textures/anime/F_school.webp',F_youth:'textures/anime/F_youth.webp',F_association:'textures/anime/F_association.webp',F_flf:'textures/anime/F_flf.webp'};
+const animeSource=new URLSearchParams(location.search).has('nguoicu')?Promise.resolve(null):(async()=>{
+  const tl=new THREE.TextureLoader(),maps={},gltf=gltfLoader.loadAsync(ANIME.glb);
+  await Promise.all(Object.entries(ANIME).filter(([k])=>k!=='glb').map(async([k,u])=>{const t=await tl.loadAsync(u);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;maps[k]=t}));
+  return {gltf:await gltf,maps}})().catch(e=>{console.warn('Không nạp được sinh viên anime, dùng nhân vật cũ',e);return null});
+const exitTask=gltfLoader.loadAsync('models/loi-ra.glb').then(r=>r.scene);
+const a4Task=gltfLoader.loadAsync('models/a4.glb').then(r=>r.scene).catch(e=>{console.warn('A4',e);return null});
+const profileTask=gltfLoader.loadAsync('models/h3-detail.glb').then(v=>v.scene).catch(e=>{
+  console.warn('Thiếu gờ cửa H3',e);return null;
+});
 const ROAD_STYLE=new URLSearchParams(location.search).get('road')||'vien';
 const roadImages={asphalt:'rdasphalt',tile:'rdtile',tileh:'rdtileh',nor:'asphaltnor',rou:'asphaltrou'};
 // Map models, textures and fonts can load independently. Accessories are kept
@@ -140,6 +188,8 @@ const [[basic,player,BK,GA,A1T,h3Models,routeNodes],[balo,thermos,cardModel,NNTH
   }),
 ]);
 const H3=hasH3(h3Models)?h3Models:null;
+const newA4=await a4Task;
+if(H3)H3.detail=await profileTask;
 const kvPlan=H3?h3Plan:originalPlan;
 const FB=prepareRoute(routeNodes);
 const B1G=FB?null:await loadModel('b1glb','B1',false).then(sc=>sc&&Object.fromEntries(sc.children.map(o=>[o.name,o])));
@@ -186,9 +236,12 @@ const sun=new THREE.DirectionalLight(0xfff0cd,2.4);
 sun.castShadow=true;
 Object.assign(sun.shadow.camera,{near:5,far:1250});
 sun.shadow.bias=-0.0001;
-sun.shadow.normalBias=.045;
+sun.shadow.normalBias=.031;
 sun.shadow.radius=2;
 scene.add(sun,sun.target);
+let animeCast=null,animeMe=null,animeQuality=MOBILE?'medium':'high';
+const animeLook=installLook({THREE,renderer,scene,sun,hemi,mobile:MOBILE,bloom:false});
+const animeFrame={night:0},animeState={riding:false,sitT:0,airborne:false,vy:0,badminton:false,penalty:false};
 
 const nearbyLights=[],lightPosition=new THREE.Vector3();
 function limitLightRange(light,distance){
@@ -338,12 +391,12 @@ const INFO={
  'Nhà tắm – vệ sinh':{cat:'tt2',d:'Dãy nhà tắm – vệ sinh phục vụ khu hồ bơi, nằm sát hàng rào phía tây (vị trí theo bản phác của người dùng; hình khối ước dựng).'},
  'Tòa văn phòng':{cat:'khac',d:'Tòa văn phòng 2 tầng phía bắc khu hồ bơi (vị trí theo bản phác của người dùng; hình khối ước dựng, chưa xác minh chức năng cụ thể).'},
  'Cổng Nha khoa':{cat:'cong',d:'Cổng riêng của Nha khoa Phương Thành trên đường Phạm Hữu Lầu, cạnh Trung tâm Ngoại ngữ – Tin học: khung nâu sẫm, bảng hiệu “Nha khoa Phương Thành – Implant, Răng sứ, Niềng răng”; dọc hàng rào có tường bảng hiệu dài.'},
- 'A4':{cat:'hoc',d:'Dãy nhà mái ngói đỏ bên khán đài sân bóng. Lối vào hướng về sân trong, cạnh hành lang trắng nối sang H1.'},
+ 'A4':{cat:'hoc',d:'Dãy cột ốp gạch đỏ nhìn ra sân trong. Lên bậc cong dưới biển A4 để vào sảnh. Thang ngoài nằm ở đầu dãy gần nhà xe.'},
  'H1':{cat:'bieu',d:'Sảnh phía tây nhìn ra hồ sen và hòn non bộ. Văn phòng tư vấn sinh viên ở bên phải sảnh. Phía sân bóng có ba mái vòm và biển chữ đỏ trên mái.'},
  'GĐ1':{cat:'bieu',d:'Giảng đường GĐ1.',f:['Diện tích bảng dịch vụ: 447 m²; loại diện tích cần xác minh'],ok:1},
  'A1':{cat:'hoc',d:'Dãy A1 hướng ra sân Cổng A, cạnh tháp kính tròn và biển “TRƯỜNG ĐẠI HỌC ĐỒNG THÁP”.'},
  'TT Học liệu':{cat:'tt',d:'Mái đỏ bốn dốc, phù điêu quyển sách và hai mặt trống đồng xanh ở lối vào, bên vườn sen H1.'},
- 'Sân Futsal':{cat:'tt2',d:'Nhà thi đấu mái xanh gần Cổng C. Từ đường nội bộ đi giữa hai hàng cau đến sảnh có biển SÂN FUTSAL.'},
+ 'Sân Futsal':{cat:'tt2',d:'Nhà thi đấu mái xanh gần Cổng C. Từ đường nội bộ đi giữa hai hàng cau đến sảnh có biển SÂN FUTSAL. Bên trong có sân futsal, 4 sân cầu lông và minigame cầu lông.'},
  'H2':{cat:'hoc',d:'Hai cánh giảng đường mái ngói đỏ bao quanh sân lát gạch. Sảnh chính và thang máy nằm ở khối nối màu xanh nhạt.'},
  'Sân thể thao':{cat:'tt2',d:'Cụm sân thể thao ngoài trời mặt cam theo sơ đồ chỉ dẫn.'},
  'P.TH Ô tô':{cat:'hoc',d:'Phòng thực hành Ô tô – Khoa Công nghệ và Kỹ thuật.'},'P.TH Xây dựng':{cat:'hoc',d:'Phòng thực hành Xây dựng – Khoa Công nghệ và Kỹ thuật.'},
@@ -368,8 +421,8 @@ const plain=M(0xe9e7df);
 const INM={};   // vật liệu nội thất dùng chung cho mọi tòa
 function inMats(){if(INM.slab)return INM;Object.assign(INM,{tile:M(0xd8d4ca,{roughness:.4}),cream:M(0xeee7d6),wood:M(0x7a5236,{roughness:.55}),frame:M(0x5d6268),
   slab:M(0xf2f1ec,{emissive:0x9a9890,emissiveIntensity:.45}),lamp:M(0xffffff,{emissive:0xfff0cc,emissiveIntensity:.9}),steel:M(0xb8bdc2,{metalness:.3,roughness:.35}),
-  sign:M(0x1f5fb8),win:M(0x3a4a58,{roughness:.2,metalness:.3}),glass:M(0xa9cde0,{transparent:true,opacity:.35,roughness:.1}),gold:M(0xf3c64a),table:M(0xc9b48f,{roughness:.6}),
-  court:courtFloor()});return INM}
+  sign:M(0x1f5fb8),win:M(0x3a4a58,{roughness:.2,metalness:.3}),glass:M(0xa9cde0,{transparent:true,opacity:.35,roughness:.1}),gold:M(0xf3c64a),table:M(0xc9b48f,{roughness:.6})});return INM}
+let FUTSAL=null;   // nhà thi đấu Futsal: {g, inn, hall, facade}
 function bldIn(o){const{n,x,y,w,h,a=0,f=4,c='blue',wc=0xffffff,roof='flat',rc}=o,W0=w/S,D0=h/S,FH=o.storey||3.4,NF=f,Ht=NF*FH,T=.25;
   const swap=D0>W0,L=swap?D0:W0,Dd=swap?W0:D0;   // L: trục dài (x cục bộ), Dd: bề sâu (z cục bộ); cửa chính giữa mặt +z
   const g=new THREE.Group();g.position.set(X(x),0,Z(y));g.rotation.y=-a*R+(swap?Math.PI/2:0);scene.add(g);
@@ -383,13 +436,16 @@ function bldIn(o){const{n,x,y,w,h,a=0,f=4,c='blue',wc=0xffffff,roof='flat',rc}=o
       if(ax==='z'&&Math.abs(Nn.getZ(i))>.5){const xx=P.getX(i)+mid;U.setXY(i,Nn.getZ(i)>0?(xx+L/2)/L:(L/2-xx)/L,yy/Ht)}}
     if((FB&&o.skin==='sports')||(o.library&&ax==='z'&&pos>0)||(o.veranda==='admin'&&ax==='z'&&pos>0)||o.row&&(ax==='x'||pos>0))return mesh(geo,pl,ax==='x'?pos:mid,y0+hh/2,ax==='x'?mid:pos,g);
     return ax==='x'?mesh(geo,[fd,fd,pl,pl,pl,pl],pos,y0+hh/2,mid,g):mesh(geo,[pl,pl,pl,pl,fw,fw],mid,y0+hh/2,pos,g)};
+  if(!(o.skin==='court'&&newA4)){
   wall('z',-L/2,L/2,0,Ht,-Dd/2+T/2);wall('x',-Dd/2+T,Dd/2-T,0,Ht,-L/2+T/2);wall('x',-Dd/2+T,Dd/2-T,n==='B5'?FH:0,Ht,L/2-T/2);
   wall('z',-L/2,-DW,0,Ht,Dd/2-T/2);wall('z',DW,L/2,0,Ht,Dd/2-T/2);wall('z',-DW,DW,DH,Ht,Dd/2-T/2);
+  }
   const col=rc??RC[c];
   if(o.veranda)academicWing(g,boxBatch,o,L,Dd,Ht,addCol,logoTex);
   if(o.row){ /* Dãy B dùng mái và hành lang riêng trong row-b.js */ }
   else if(o.library)learningCentre(g,L,Dd,Ht,logoTex,addCol,addWalk);
-  else if(o.skin==='sports'&&FB)sportsEntrance(g,FB,L,Dd,addCol,addWalk,pl);
+  else if(o.skin==='sports'&&FB){sportsEntrance(g,FB,L,Dd,addCol,addWalk,pl);FUTSAL={g,facade:decorateFacade({parent:g,dz:Dd/2,addCol,logo:logoTex,mobile:MOBILE})}}
+  else if(o.skin==='court'&&newA4)mountA4(g,newA4,{mergeStatic,addWalk,addCol,logo:logoTex});
   else if(o.skin)frontage({g,batch:boxBatch,o,L,D:Dd,H:Ht,addCol,addWalk,logo:logoTex});
   else if(roof==='gable'){const rh=Math.min(3.2,Dd*.22),sh=new THREE.Shape();sh.moveTo(-Dd/2-.7,0);sh.lineTo(Dd/2+.7,0);sh.lineTo(0,rh);
     const ge=new THREE.ExtrudeGeometry(sh,{depth:L+1.4,bevelEnabled:false});ge.translate(0,0,-(L+1.4)/2);ge.rotateY(Math.PI/2);mesh(ge,M(col,{side:THREE.DoubleSide}),0,Ht,0,g)}
@@ -397,17 +453,16 @@ function bldIn(o){const{n,x,y,w,h,a=0,f=4,c='blue',wc=0xffffff,roof='flat',rc}=o
   else if(o.veranda!=='admin'&&o.veranda!=='two')box(L+.5,.5,Dd+.5,0,Ht+.25,0,o.veranda==='band'?0xd7dfd9:col,g);
   // ----- nội thất (nhóm riêng, chỉ hiện khi camera ở gần)
   const inn=new THREE.Group();g.add(inn);const b=boxBatch(inn),IL0=-L/2+T,IL1=L/2-T,ID0=-Dd/2+T,ID1=Dd/2-T,G0={lo:-5,hi:2.2};
-  b(IL1-IL0,.15,ID1-ID0,0,.075,0,hall&&n==='Sân Futsal'?I.court:I.tile);b(IL1-IL0,.3,ID1-ID0,0,Ht,0,I.slab);                // sàn trệt, trần trên cùng
-  if(!o.skin&&!o.row&&!o.library){b(2*DW+1.2,.22,2.2,0,DH+.3,Dd/2+1.1,I.slab);for(const s of[-1,1])b(.15,DH+.2,.15,s*(DW+.4),(DH+.2)/2,Dd/2+2,I.steel);}       // mái đón ngoài cửa
+  b(IL1-IL0,.15,ID1-ID0,0,.075,0,I.tile);b(IL1-IL0,.3,ID1-ID0,0,Ht,0,I.slab);                // sàn trệt, trần trên cùng
+  if(!o.skin&&!o.row&&!o.library&&!o.exitGallery){b(2*DW+1.2,.22,2.2,0,DH+.3,Dd/2+1.1,I.slab);for(const s of[-1,1])b(.15,DH+.2,.15,s*(DW+.4),(DH+.2)/2,Dd/2+2,I.steel);}       // mái đón ngoài cửa
   addWalk(g,0,0,(IL1-IL0)/2,(ID1-ID0)/2,.15);
   addCol(g,0,0,L/2+.4,Dd/2+.4,{npc:1});                                                                                        // NPC / cây không vào trong
   addCol(g,0,-Dd/2+T/2,L/2,T/2+.05);addCol(g,-L/2+T/2,0,T/2+.05,Dd/2);addCol(g,L/2-T/2,0,T/2+.05,Dd/2,n==='B5'?{lo:FH,hi:99}:null);
   addCol(g,(-L/2-DW)/2,Dd/2-T/2,(L/2-DW)/2,T/2+.05);addCol(g,(L/2+DW)/2,Dd/2-T/2,(L/2-DW)/2,T/2+.05);addCol(g,0,Dd/2-T/2,DW,T/2+.05,{lo:2.2,hi:99});
-  if(!o.skin&&!o.row&&!o.library)for(const s of[-1,1])addCol(g,s*(DW+.4),Dd/2+2,.12,.12);
+  if(!o.skin&&!o.row&&!o.library&&!o.exitGallery)for(const s of[-1,1])addCol(g,s*(DW+.4),Dd/2+2,.12,.12);
   if(hall){   // 1 gian lớn cao hết nhà
-    for(let x=IL0+2.5;x<IL1-1;x+=4)for(const z of[ID0+Dd*.3,ID1-Dd*.3])b(1.2,.04,1.2,x,Ht-.17,z,I.lamp);
-    if(n==='Sân Futsal'){goals(b,IL1,g,addCol);
-      for(let k=0;k<3;k++)b(L*.6,.45,.8,0,.15+.22+k*.45,ID0+.6+k*.8,I.sign);addCol(g,0,ID0+1.4,L*.3,1.3)}               // 2 khung thành, 3 bậc khán đài
+    if(n!=='Sân Futsal')for(let x=IL0+2.5;x<IL1-1;x+=4)for(const z of[ID0+Dd*.3,ID1-Dd*.3])b(1.2,.04,1.2,x,Ht-.17,z,I.lamp);
+    if(n==='Sân Futsal'){FUTSAL=FUTSAL||{g};FUTSAL.inn=inn;FUTSAL.hall=buildFutsalHall({parent:inn,g,addCol,addWalk,logo:logoTex,mobile:MOBILE,maxAnisotropy:renderer.capabilities.getMaxAnisotropy()})}
     else for(let x=IL0+2;x<IL1-1.5;x+=3.2){b(1.8,.08,.9,x,.15+.8,0,I.table);for(const dx of[-.8,.8])b(.08,.8,.8,x+dx,.15+.4,0,I.frame);addCol(g,x,0,1,.5,G0)}
   }else{   // dãy phòng: hành lang giữa, sảnh phía trước, cầu thang phía sau (đối diện sảnh)
     const CZ=1.2,LB=3,SX0=-4.1,SX1=4.1,ZS1=-CZ,ZS0=ID0,SW=ZS1-ZS0,LDG=1.3,FX0=SX0+LDG,FX1=SX1-LDG,LW=SW/2-.06,ZA=ZS0+SW/4,ZB=ZS1-SW/4,SMZ=(ZS0+ZS1)/2,EX=[LB+1.2,LB+2.9];
@@ -434,7 +489,7 @@ function bldIn(o){const{n,x,y,w,h,a=0,f=4,c='blue',wc=0xffffff,roof='flat',rc}=o
     for(let i=0;i<NF;i++)addCol(g,(FX0+SX1)/2,ZS1,(SX1-FX0)/2,.06,{lo:i*FH,hi:i*FH+3.2});if(NF>1)addCol(g,FX0,(SMZ+ZS0)/2,.06,(SMZ-ZS0)/2,{lo:(NF-1)*FH,hi:99});
     for(let i=1;i<NF;i++){const yy=i*FH+.15;addWalk(g,0,0,(IL1-IL0)/2,CZ,yy);addWalk(g,0,(CZ+ID1)/2,LB,(ID1-CZ)/2,yy);addWalk(g,(SX0+FX0)/2,SMZ,(FX0-SX0)/2,SW/2,yy)}
     // sảnh trệt: quầy + chậu cây; thang máy (C1, H2): 2 cửa inox trên mặt hành lang của dãy phòng trước, mọi tầng
-    const narrowLobby=n==='H2'||n==='A4'||o.library,deskWidth=narrowLobby?1.68:2.6,deskX=narrowLobby?-LB+.23+deskWidth/2:-LB+1.6;
+    const narrowLobby=n==='H2'||n==='A4'||o.library,deskWidth=n==='A4'?1.12:narrowLobby?1.68:2.6,deskX=narrowLobby?-LB+.23+deskWidth/2:-LB+1.6;
     b(deskWidth,1,.7,deskX,.65,ID1-1.3,I.wood);
     addCol(g,deskX,ID1-1.3,deskWidth/2+.08,.41,G0);
     if(lift){for(let i=0;i<NF;i++){const yb=i*FH+.15;for(const ex of EX){b(1.4,2.6,.05,ex,yb+1.3,CZ-.025,I.frame);b(1.1,2.3,.06,ex,yb+1.15,CZ-.05,I.steel);b(.02,2.3,.07,ex,yb+1.15,CZ-.06,I.frame);b(.12,.22,.06,ex+.8,yb+1.2,CZ-.05,I.gold)}}
@@ -471,7 +526,7 @@ const B=[
  {n:'B4',x:874,y:484,w:102,h:45,f:3,row:true,storey:3.56,a:180},{n:'B3',x:874,y:584,w:102,h:45,f:3,row:true,storey:3.56},{n:'B2',x:874,y:688,w:102,h:45,f:3,row:true,storey:3.56,a:180},
  
  {n:'A1',x:1195,y:636,w:200,h:45,f:3,storey:4.18,veranda:'admin',wc:0xe0ddcf,youth:LOGO_YOUTH?new THREE.CanvasTexture(LOGO_YOUTH):null},
- {n:'A4',x:1378,y:529,w:108,h:36,a:35,f:2,storey:4.18,skin:'court',wc:0xf6f3eb},{x:1345,y:610,w:95,h:42,a:-45,f:3,storey:4.18,veranda:'admin',wc:0xe1dfd7},
+ {n:'A4',x:1378,y:529,w:108,h:36,a:35,f:2,storey:4.18,skin:'court',wc:0xf6f3eb},{exitGallery:true,x:1345.713,y:616.915,w:58.71,h:42,a:-55,f:3,storey:4.18,veranda:'admin',wc:0xd8e9ee},
  {n:'A2',x:1481,y:671,w:106,h:35,a:-55,f:2,storey:3.65,veranda:'two',wc:0xf0e6d4},{n:'A3',x:1542,y:704,w:106,h:35,a:-55,f:2,storey:3.65,veranda:'two',wc:0xf0e6d4},
     // tòa A dựng riêng bằng aBuilding(), GĐ1 bằng gd1Building() – theo bộ tham chiếu
  {n:'A9',x:1939,y:676,w:185,h:46,a:115,f:3,veranda:'band',roof:'gable',rc:0xcbd3d8},{n:'A8',x:1858,y:506,w:152,h:46,a:30,f:2,veranda:'band'},
@@ -490,7 +545,7 @@ for(const [i,item] of B.entries())if(item.skin==='wing'){
   const wing=builtWings[i].g;
   wing.userData.reg=h2Record;pickables.push(wing);
 }
-const cloisterPlan=cloister({scene,X,Z,S,batch:boxBatch,addCol,colliders,reg:REG.find(r=>r.n==='A4'),pickables});
+const cloisterPlan=newA4?[[1321.4,516.5],[1310.1,503.3]]:cloister({scene,X,Z,S,batch:boxBatch,addCol,colliders,reg:REG.find(r=>r.n==='A4'),pickables});
 ttBuilding();a7Building();gd1Building();aBuilding();rearA();b1Building();h1Building();
 const rowPlan=buildRowB({FB,scene,REG,reg,lbl,addCol,addWalk,logo:logoTex.image,pickables});
 // --- TÒA A – dựng theo bộ tham chiếu 6 góc: 3 tầng mái bằng gờ trắng; mặt trước hành lang lan can đặc trắng + cột gạch đỏ suốt chiều cao;
@@ -520,7 +575,7 @@ function rearA(){
     wood:new THREE.MeshStandardMaterial({map:woodT,roughness:.92}),stone:new THREE.MeshStandardMaterial({map:stoneT,roughness:1}),
     rock:new THREE.MeshStandardMaterial({map:stoneT,roughness:1,flatShading:true}),lawn:new THREE.MeshStandardMaterial({map:lawnT,roughness:1}),
     soil:new THREE.MeshStandardMaterial({color:0x504d37,roughness:1}),coping:new THREE.MeshStandardMaterial({color:0x9a5341,roughness:.95}),
-    bark:new THREE.MeshStandardMaterial({map:barkT,vertexColors:true,roughness:1}),leaf:new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide}),
+    bark:new THREE.MeshStandardMaterial({map:barkT,bumpMap:barkT,bumpScale:.021,vertexColors:true,roughness:.91}),leaf:new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide}),
     grass:new THREE.MeshStandardMaterial({color:0x5b783d,roughness:.95,side:THREE.DoubleSide})};
   const boxGeo=new THREE.BoxGeometry(1,1,1);
   const mk=(geo,mat,par=root)=>{const o=new THREE.Mesh(geo,mat);o.castShadow=o.receiveShadow=true;par.add(o);return o};
@@ -563,9 +618,21 @@ function rearA(){
   const blades=[],clump=(x,y,z,sc=1)=>{for(let j=0;j<9;j++)blades.push({p:[x+(rnd()-.5)*.08,y,z+(rnd()-.5)*.08],s:[sc*(.65+rnd()*.6),sc*(.65+rnd()*.55),sc*(.6+rnd()*.55)],r:[(rnd()-.5)*.15,rnd()*Math.PI*2,0],c:new THREE.Color().setHSL(.24+rnd()*.04,.36,.25+rnd()*.13)})};
   for(let i=0;i<24;i++)clump(-L/2+.8+i*(L-1.6)/23,.13,-3.7+(rnd()-.5)*1.4,.65+rnd()*.35);
   // bồn gạch tròn + cây bóng mát thân cong, gốc quét vôi trắng; lá dùng instancing
-  const leaves=[],trunk=(pts,r0,par,tip=.12)=>{const path=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),nr=12,ns=7,fr=path.computeFrenetFrames(nr,false),p=[],col=[],idx=[];
-    for(let i=0;i<=nr;i++){const t=i/nr,v=path.getPointAt(t),r=r0*(1-t)+tip*t;for(let j=0;j<=ns;j++){const a=j/ns*Math.PI*2,w=v.clone().addScaledVector(fr.normals[i],Math.cos(a)*r).addScaledVector(fr.binormals[i],Math.sin(a)*r);p.push(w.x,w.y,w.z);const c=new THREE.Color(w.y<1.55?0xd8d8c9:0x9a8c74);col.push(c.r,c.g,c.b)}}
-    for(let i=0;i<nr;i++)for(let j=0;j<ns;j++){const a=i*(ns+1)+j,b=a+ns+1;idx.push(a,b,a+1,b,b+1,a+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return mk(g,m.bark,par)};
+  const leaves=[],trunk=(pts,r0,par,tip=.12)=>{const path=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),nr=12,ns=9,fr=path.computeFrenetFrames(nr,false),p=[],col=[],idx=[],uv=[];
+    for(let i=0;i<=nr;i++){const t=i/nr,v=path.getPointAt(t),r=r0*(1-t)+tip*t;for(let j=0;j<=ns;j++){const a=j/ns*Math.PI*2,w=v.clone().addScaledVector(fr.normals[i],Math.cos(a)*r).addScaledVector(fr.binormals[i],Math.sin(a)*r);p.push(w.x,w.y,w.z);uv.push(j/ns,t);const c=new THREE.Color(w.y<1.55?0xe3e2d6:0xb3a390);col.push(c.r,c.g,c.b)}}
+    for(let i=0;i<nr;i++)for(let j=0;j<ns;j++){const a=i*(ns+1)+j,b=a+ns+1;idx.push(a,a+1,b,b,a+1,b+1)}
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    g.setIndex(idx);g.computeVertexNormals();
+    const vn=g.attributes.normal;
+    for(let i=0;i<=nr;i++){
+      const a=i*(ns+1),b=a+ns;
+      const n=new THREE.Vector3().fromBufferAttribute(vn,a).add(new THREE.Vector3().fromBufferAttribute(vn,b)).normalize();
+      for(const id of [a,b])vn.setXYZ(id,n.x,n.y,n.z);
+    }
+    return mk(g,m.bark,par)};
   const ringG=new THREE.CylinderGeometry(1.37,1.37,.53,40,1,true);
   TRX.forEach((x,i)=>{const z=TRZ,g=new THREE.Group();g.position.set(x,.14,z);root.add(g);
     mk(ringG,m.planter,g).position.y=.27;const cap=mk(new THREE.TorusGeometry(1.36,.075,6,40),m.coping,g);cap.rotation.x=Math.PI/2;cap.position.y=.57;mk(new THREE.CylinderGeometry(1.29,1.29,.1,32),m.soil,g).position.y=.45;
@@ -813,9 +880,11 @@ for(let i=0;i<4;i++){
  const tx=new THREE.CanvasTexture(pl);tx.colorSpace=THREE.SRGBColorSpace;const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.8,.7),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide}));sign.position.set(0,y+2.8,-9.8);upper.add(sign);
 }
 
+upper.name='H1 · Tầng trên';exterior.name='H1 · Khối đế';
 h1Exterior(upper,boxBatch,logoTex,winMats);
 studentOffice(exterior,logoTex);
-for(const part of [upper,interior,exterior])mergeStatic(part,55,true);
+interior.name='H1 · Nội thất';
+for(const part of [upper,interior,exterior]){unifyMasonry(part);mergeStatic(part,55,true)}
 
  // Local ground-floor collision envelope matched to the adapted footprint.
  const sx=(111/S)/42, sz=(112/S)/25, hx=21*sx, hz=12.5*sz, doorway=5*sx;
@@ -1168,6 +1237,7 @@ function a7Building(){
    addCol(g,0,z0+.25,W/2,.15,{lo:3.5,hi:99});addCol(g,W/2+.1,z0+1.6,.1,1.6,{lo:3.5,hi:99});                      // lan can tầng 2, đầu hồi đông
    addCol(g,SX0+.07,0,.1,D/2,{lo:1.0,hi:99});addCol(g,SC,z0+.07,1.35,.1,{lo:3,hi:99});addCol(g,SC,D/2-.07,1.35,.1,{lo:1.0,hi:99});addCol(g,SC,FC,.08,FR/2);
    for(let i=0;i<nb;i++)if([1,2,5,6].includes(i))addCol(g,-W/2+(i+.5)*bw,z0+.3,(bw-.7)/2,.12,{lo:-5,hi:2})}      // tường gạch thấp     // chỉ chặn khối phòng học, hành lang đi qua được
+  unifyMasonry(g);mergeStatic(g,100);
   lbl('A7 – Trường Sư phạm',X(1827),HT+6,Z(815),1.2);reg('A7 – Trường Sư phạm',g,X(1827),Z(815),HT)}
 
 // --- Tường mural mặt sau Trung tâm Ngoại ngữ - Tin học (quay ra đường chạy) ---
@@ -1237,14 +1307,15 @@ trackMesh();
 if(!A1T)colliders.push({x:X(1307),z:Z(A1T?653:636),hw:5.7,hd:5.7,r:0});   // tháp Blender: vật cản riêng (đi vào được)
 // A1: tháp kính tròn, biển hiệu, cờ
 // tháp dựng trong Blender (dthu_a1_tower.py): tầng trệt trống có hàng cột trắng, băng trắng tầng 2, vách kính khung trắng 9 hàng, vành mái trắng
-// tháp dời ra trước mặt nhà (tâm py 653, mép trước cách mép đường y=685 ~0,4 m) để không bị 2 cánh nhà che
-if(A1T){const t=A1T.A1Tower;t.position.set(X(1307),0,Z(653));
+// Clip 268. Leave the glazed corner clear of the final bay. One origin for the lift, shaft, glazing, roof and flag.
+const towerA=exitPoint(...towerBase);
+if(A1T){const t=A1T.A1Tower;t.position.set(towerA.x,0,towerA.z);
   t.traverse(m=>{if(!m.isMesh)return;m.castShadow=m.receiveShadow=true;const mt=m.material;
     if(/^Glass/.test(mt.name)){mt.metalness=Math.min(mt.metalness,.3);mt.emissive=new THREE.Color(0xffd59a);mt.emissiveIntensity=0;winMats.push(mt);
       mt.side=THREE.DoubleSide;mt.transparent=true;mt.opacity=.84;mt.depthWrite=false}});   // kính sáng đèn ban đêm; 2 mặt + trong mờ: từ bên trong nhìn ra được
   scene.add(t);
   // The parapet surrounds a darker open roof at the base of the flagpole.
-  const capX=X(1307),capZ=Z(653);
+  const capX=towerA.x,capZ=towerA.z;
   const cap=mesh(new THREE.CylinderGeometry(5.27,5.27,.08,56),MC(0x46494a),capX,15.635,capZ);
   const lip=mesh(new THREE.TorusGeometry(5.28,.105,6,64),MC(0x8f908c),capX,15.74,capZ);
   lip.rotation.x=Math.PI/2;
@@ -1254,7 +1325,7 @@ if(A1T){const t=A1T.A1Tower;t.position.set(X(1307),0,Z(653));
     rail.rotation.y=-a;
   }
   // ===== đi vào được: sảnh tròn tầng trệt (cửa hướng nam), tầng 2 (5,0 m), tầng 3 (9,4 m), sân thượng (15,6 m); thang máy ở trục giữa
-  {const cx=X(1307),cz=Z(653),hp={position:new THREE.Vector3(cx,0,cz),rotation:{y:0},traverse:f=>t.traverse(f)};CAMG.add(hp);
+  {const cx=towerA.x,cz=towerA.z,hp={position:new THREE.Vector3(cx,0,cz),rotation:{y:0},traverse:f=>t.traverse(f)};CAMG.add(hp);
    addWalkC(cx,cz,5.45,.12);addWalkC(cx,cz,5.2,5.0);addWalkC(cx,cz,5.3,9.4);addWalkC(cx,cz,5.55,15.6);
    colliders.push({x:cx,z:cz,hw:5.7,hd:5.7,r:0,npc:1},{x:cx,z:cz,hw:1.0,hd:1.0,r:0});                       // NPC không vào; trục thang máy
    for(let k=0;k<12;k++){const a=Math.PI*2*k/12;colliders.push({x:cx+5.05*Math.sin(a),z:cz+5.05*Math.cos(a),hw:.26,hd:.26,r:0,lo:-5,hi:3})}   // hàng cột trệt
@@ -1340,7 +1411,7 @@ function khatVong(){
    LIFTS.push({name:'Nhà Khát Vọng',hp,stops,near:(u,v,y)=>(y<2&&u>LB0&&u<LB1&&v>LZ0&&v<LZ0+3.2)||(y>GF&&Math.abs(u)<21&&Math.abs(v)<19)})}
 }
 khatVong();
-for(const [name,x,z] of [['Sân Futsal',635,839],['H2',1625,596],['A4',1360.6,553.8],['H1',1211.5,601],['NHÀ KHÁT VỌNG',1489.14,456.07],
+for(const [name,x,z] of [['Sân Futsal',635,839],['H2',1625,596],['A4',1354.7,562.3],['H1',1211.5,601],['NHÀ KHÁT VỌNG',1489.14,456.07],
   ['C1',381,715],['C2',253,716],['TT Học liệu',1061,472],['GĐ1',1532,791],
   ['A2',1509,691],['A3',1570,724],['A8',1840,537],['A9',1906,661],
   ['T1',1839,427],['T2',1953,485],['P.TH Ô tô',1605,304],['P.TH Xây dựng',1693,402]]){
@@ -1373,7 +1444,7 @@ road(975,380,1040,352,18);                       // trục dọc B -> nhà để
 road(1093,601,1209,601,7.4);road(1209,601,1253,601,7.4);road(1211,601,1211,590,7.4);
 road(1093,601,1092,568,7.4);road(1253,601,1254,554,7.4);road(1254,554,1254,477,7.4);
 road(1253,601,1298,601,7.4);road(1298,601,1317,585,7.4);
-road(1317,585,1360.6,553.8,6);road(1360.6,553.8,1367.6,543.7,6);
+road(1317,585,1360.6,553.8,6);road(1360.6,553.8,1367.6,543.7,6);road(1360.6,553.8,1354.7,562.3,6);
 road(1360.6,553.8,1400,582,6);road(1400,582,1426,601,7.4);
 road(1288,549,1286,507,7.4);road(1316,525,1360.6,553.8,6);
 road(1385,685,1480,765,13);road(1480,765,1485,850,10); // nhánh nối đường y=685 xuống trục ngang gần GĐ1
@@ -1487,9 +1558,12 @@ function gateB(){
   const sidewalkMap=texture(512,(c,s)=>{c.fillStyle='#b5a99b';c.fillRect(0,0,s,s);c.strokeStyle='#8e877c';c.lineWidth=2;for(let y=0;y<s;y+=128)for(let x=0;x<s;x+=128){c.strokeRect(x,y,128,128);for(let k=1;k<=4;k++){c.beginPath();c.arc(x,y,k*31,0,Math.PI/2);c.stroke()}}},[1.5,1]);
   const roofMap=texture(512,(c,s)=>{c.fillStyle='#b84e27';c.fillRect(0,0,s,s);for(let y=0;y<s;y+=32){c.fillStyle=y%64?'#c95e30':'#d36b3b';c.fillRect(0,y,s,29);c.fillStyle='#863c25';c.fillRect(0,y+29,s,3);for(let x=0;x<s;x+=32){c.fillStyle='rgba(255,209,144,.25)';c.fillRect(x+3,y,4,27);c.fillStyle='rgba(62,19,9,.22)';c.fillRect(x+29,y,3,29)}}},[2,2]);
   const mat=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.8,...o});
-  const stone=mat('#fff6e5',{map:stoneMap}),cap=mat('#d4cdbb',{map:stoneMap}),blue=mat('#138f9e',{metalness:.3,roughness:.43}),paving=mat('#ffffff',{map:sidewalkMap}),
+  const stone=mat('#fff6e5',{map:stoneMap,bumpMap:stoneMap,bumpScale:.012,roughness:.72}),cap=mat('#d4cdbb',{map:stoneMap}),blue=mat('#138f9e',{metalness:.3,roughness:.43}),paving=mat('#ffffff',{map:sidewalkMap}),
     silver=mat('#bac7cf',{metalness:.5,roughness:.28}),dark=mat('#333c40',{metalness:.25}),yellow=mat('#d8b248',{polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),white=mat('#d1dce0'),fascia=mat('#4e6976'),
     glass=mat('#4a6672',{metalness:.3,roughness:.3,emissive:0xffd59a,emissiveIntensity:0}),tile=mat('#ffffff',{map:roofMap,side:THREE.DoubleSide}),trim=mat('#abb5ad'),ridge=mat('#b54c28'),tileRow=mat('#c46034');
+  for(const [m,gain] of [[glass,.77],[silver,.65],[blue,.46]]){
+    m.envMap=reflectionMap;m.envMapIntensity=gain;
+  }
   winMats.push(glass);
   const mesh=(g,geo,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);return o};
   const box=(g,w,h,d,m,x,y,z)=>mesh(g,new THREE.BoxGeometry(w,h,d),m,x,y,z);
@@ -1524,6 +1598,11 @@ function gateB(){
   const hinge=new THREE.Group();hinge.position.set(C.outerLeftX+.38,.12,0);hinge.rotation.y=Math.PI/2;root.add(hinge);const pw=1.42,ph=2.15;
   box(hinge,pw,.69,.055,blue,pw/2,.39,0);for(const x of[0,pw])box(hinge,.045,ph,.06,blue,x,ph/2,0);for(const y of[.06,.75,ph])box(hinge,pw,.045,.06,blue,pw/2,y,0);
   for(let k=0;k<2;k++){const y=.78+k*.66;bar(hinge,[0,y,0],[pw,y+.66,0],.016,blue);bar(hinge,[pw,y,0],[0,y+.66,0],.016,blue)}
+  // Hinge barrels and socket plates go with the open pedestrian leaf.
+  for(const y of [.23,1.83]){
+    box(hinge,.131,.155,.082,blue,.021,y,0);
+    mesh(hinge,new THREE.CylinderGeometry(.034,.034,.24,10),silver,.011,y,.062);
+  }
   // cổng xếp inox tự động: ray dọc X ở z = -0,3, đang thu gọn sát tường cong (cổng mở)
   box(root,8.3,.013,.025,silver,(C.accordionRightX+C.leftMainX)/2,.062,C.accordionZ);
   const N=C.accordionFrames,span=C.compressedSpan,pitch=span/(N-1),hoop=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0,.16,-.2),new THREE.Vector3(0,1.62,-.2),new THREE.Vector3(0,1.83,-.15),new THREE.Vector3(0,1.88,0),new THREE.Vector3(0,1.83,.15),new THREE.Vector3(0,1.62,.2),new THREE.Vector3(0,.16,.2)],false,'centripetal'),16,.025,6,false);
@@ -1533,7 +1612,8 @@ function gateB(){
   mergeStatic(root);
   // nhãn, thông tin, va chạm (trụ, tường cong, cổng xếp, nhà bảo vệ)
   const gx=X(GBX),gz=Z(925);lbl('Cổng B',X(975),7,gz,1);Object.assign(reg('Cổng B',root,X(975),gz,4,'cong'),{entry:{x:X(975),z:gz-6},entryYaw:0});
-  colliders.push({x:gx+C.outerLeftX,z:gz,hw:.45,hd:.45,r:0},{x:gx+C.leftMainX,z:gz,hw:.45,hd:.45,r:0},{x:gx+C.rightMainX,z:gz,hw:.45,hd:.45,r:0},
+  colliders.push({x:gx+hinge.position.x,z:gz-pw/2,hw:.047,hd:pw/2,r:0},{x:gx+mx,z:gz+C.accordionZ,hw:.153,hd:.24,r:0},
+    {x:gx+C.outerLeftX,z:gz,hw:.45,hd:.45,r:0},{x:gx+C.leftMainX,z:gz,hw:.45,hd:.45,r:0},{x:gx+C.rightMainX,z:gz,hw:.45,hd:.45,r:0},
     {x:gx+C.shoulderEndX+1.1,z:gz,hw:1.15,hd:.3,r:0},{x:gx+C.accordionRightX-.6,z:gz+C.accordionZ,hw:.75,hd:.3,r:0},{x:gx+bx,z:gz+bz,hw:W/2+.2,hd:D/2+.2,r:0})}
 // ===== CỔNG D – theo gói Cong_D_DThU_ThreeJS (gate-d.js): 2 trụ gạch đỏ, 2 cánh xanh ngọc mở vào trong,
 // bảng hiệu xanh "TRƯỜNG SƯ PHẠM / SCHOOL OF EDUCATION" trên 2 cột inox, biển "CỔNG D" trên trụ phải, gờ giảm tốc. Kích thước ước dựng.
@@ -1574,6 +1654,7 @@ function gateD(){
   // biển "CỔNG D" trên mặt ngoài trụ phải
   const pt=tex(400,520,(c,w,h)=>{c.fillStyle='#0874a1';c.fillRect(0,0,w,h);c.strokeStyle='#e4ecdf';c.lineWidth=8;c.strokeRect(15,15,w-30,h-30);if(logoImg)c.drawImage(logoImg,94,42,212,212);c.fillStyle='#fff';c.textAlign='center';c.font=`700 83px ${FF}`;c.fillText('CỔNG D',w/2,414,340)});
   box(root,.53,.69,.025,silver,px,2.01,.368);box(root,.49,.65,.012,mat('#ffffff',{map:pt}),px,2.01,.388);
+  unifyMasonry(root);mergeStatic(root,100);
   const gx=X(1655),gz=Z(925);lbl('Cổng D',gx,7.2,gz,1);reg('Cổng D',root,gx,gz,5,'cong');
   colliders.push({x:gx-px,z:gz,hw:.45,hd:.4,r:0},{x:gx+px,z:gz,hw:.45,hd:.4,r:0},{x:gx-half,z:gz-1.1,hw:.08,hd:1.1,r:0},{x:gx+half,z:gz-1.1,hw:.08,hd:1.1,r:0})}
 // ===== CỔNG C – theo gói Cong_C_DThU_ThreeJS (gate-c.js): 3 trụ gạch, cửa đi bộ bên trái, cổng trượt xanh ngọc hoa văn
@@ -1769,17 +1850,18 @@ if(SANBONG){SANBONG.scale.setScalar(.8);SANBONG.rotation.y=Math.PI;SANBONG.posit
     for(let i=0;i<sz*sz/14;i++){k.fillStyle=Math.random()<.5?`rgba(0,0,0,${amp*.8})`:`rgba(255,255,255,${amp*.6})`;k.fillRect(Math.random()*sz,Math.random()*sz,1,1)}
     if(lines){k.fillStyle='rgba(0,0,0,.22)';for(let x=0;x<sz;x+=sz/lines)k.fillRect(x,0,sz/lines*.28,sz)}
     const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t};
-  const grassN=noiseTex('#dedede',.10),concN=noiseTex('#808080',.07);
+  const grassN=noiseTex('#dedede',.057),concN=noiseTex('#808080',.07);
   const withMap=(m,t,rx,ry,bump,keepCol)=>{if(!keepCol){const a=t.clone();a.repeat.set(rx,ry);a.colorSpace=THREE.SRGBColorSpace;a.needsUpdate=true;m.map=a}
     if(bump){const b=t.clone();b.repeat.set(rx,ry);b.needsUpdate=true;m.bumpMap=b;m.bumpScale=bump}m.needsUpdate=true};
   const seen=new Set();
   SANBONG.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const m=o.material;if(seen.has(m))return;seen.add(m);if(m.map)m.map.anisotropy=8;const n=m.name||'';
-    if(/^Grass/.test(n)){withMap(m,grassN,2,9,1.2);m.roughness=.95}                                         // cỏ nhân tạo: loang màu + gồ nhẹ
+    if(/^Grass/.test(n)){withMap(m,grassN,2,9,.69);m.color.set(n==='Grass B'?0x85af60:0x649444);m.roughness=.95}                                         // cỏ nhân tạo: loang màu + gồ nhẹ
     else if(/concrete/i.test(n)){withMap(m,concN,3,3,.6,true)}                                             // bê tông khán đài: giữ nguyên màu, chỉ thêm gồ ghề
     else if(/glazing/i.test(n)){m.color.set(0x8fb8d8);m.roughness=.04;m.metalness=.35;m.transparent=true;m.opacity=.82;m.depthWrite=false}   // kính văn phòng: xanh, bóng
     else if(/polycarbonate/i.test(n)){m.color.set(0xb4e2f2);m.roughness=.03;m.transparent=true;m.opacity=.42;m.depthWrite=false}            // mái ghế HLV: tấm polycarbonate trong
     else if(/steel/i.test(n)){m.roughness=.35;m.metalness=.7}});
 }
+if(SANBONG)standRoof(fg,SANBONG,addCol);
 // ===== TV LED mới ở sân: màn hình 10 × 5,6 m trên 2 cột thép — đúng chỗ bảng điện tử của bản đồ gốc: đường biên dọc phía nhà lưới, giữa sân, nhô trên mái khán đài B, quay vào sân =====
 // nội dung tự chạy: tỉ số + đồng hồ trận, logo trường, dòng chữ chạy; chỉ vẽ lại khi camera ở gần (đỡ tốn máy)
 if(SANBONG){const tv=new THREE.Group();tv.position.set(-3,0,-29.4);fg.add(tv);   // sau lưng khán đài đối diện, trước vòm nhà lưới
@@ -1807,37 +1889,55 @@ if(SANBONG){const tv=new THREE.Group();tv.position.set(-3,0,-29.4);fg.add(tv);  
     tx.needsUpdate=true}
   draw();const wp=new THREE.Vector3();setInterval(()=>{scr.getWorldPosition(wp);if(camera.position.distanceTo(wp)<180&&!document.hidden)draw()},120);
   fg.updateMatrixWorld(true);{const w=scr.getWorldPosition(new THREE.Vector3());lbl('Màn hình LED sân bóng',w.x,12.6,w.z,.8)}}
-// ===== cột đèn pha (7 cột như bản đồ gốc: 3 phía nhà lưới, 4 sau khán đài chính), chùm đèn quay về giữa sân =====
+// ===== cột đèn pha (7 cột như bản đồ gốc: 3 phía nhà lưới, 4 trước khán đài chính), chùm đèn quay về giữa sân =====
 if(SANBONG){const lampM=M(0xfffbe8,{emissive:0xfff3c8,emissiveIntensity:.6}),poleM=M(0xdfe3e7),h=18;
-  const mast=(u,v)=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,h,8),poleM);p.position.set(u,h/2,v);p.castShadow=true;fg.add(p);addCol(fg,u,v,.3,.3);
-    const rg=new THREE.Group();rg.position.set(u,h,v);rg.rotation.y=Math.atan2(-5-u,-v);fg.add(rg);
-    const fr=new THREE.Mesh(new THREE.BoxGeometry(3.6,1.8,.15),poleM);fr.position.set(0,-.3,.05);rg.add(fr);
-    [-1,0,1].forEach(a=>[0,1].forEach(b=>{const l=new THREE.Mesh(new THREE.BoxGeometry(1,.6,.35),lampM);l.position.set(a*1.15,-b*.8+.1,.3);l.rotation.x=.35;rg.add(l)}))};
-  [33,-3,-40].forEach(u=>mast(u,-30.1));[25,11,-30,-48].forEach(u=>mast(u,41.6));
+  const front=[10.74,-21.92,-41.24],vf=21.865;
+  // Batches share one transform per part and the same night intensity as the spotlight rig.
+  const fixture=(geo,mat,name,cast=false)=>fixtureBatch(THREE,fg,geo,mat,{name,cast});
+  const postFront=fixture(new THREE.CylinderGeometry(.102,.17,1,10),poleM,'Cột đèn trước khán đài',true);
+  const postRear=fixture(new THREE.CylinderGeometry(.18,.28,1,10),poleM,'Cột đèn bên nhà lưới',true);
+  const strut=fixture(new THREE.BoxGeometry(),poleM,'Khung đèn pha');
+  const round=fixture(new THREE.CylinderGeometry(.412,.482,.39,10).rotateX(Math.PI*.5),lampM,'Đèn pha tròn');
+  const rect=fixture(new THREE.BoxGeometry(),lampM,'Đèn pha chữ nhật');
+  const mast=(u,v)=>{
+    const near=v>0,H=near?13.9:h,t=near?.467:1;
+    (near?postFront:postRear)(u,H/2,v,1,H,1);
+    addCol(fg,u,v,near?.185:.3,near?.185:.3,{pitchLamp:true});
+    const angle=Math.atan2(-5-u,-v),cs=Math.cos(angle),sn=Math.sin(angle);
+    const part=(mesh,x,y,z,w,h,d,rx=0)=>mesh(u+t*(cs*x+sn*z),H+y*t,v+t*(cs*z-sn*x),w*t,h*t,d*t,angle,0xffffff,rx);
+    part(strut,0,-.3,.05,3.6,near?.156:1.8,.15);
+    for(const a of [-1,0,1]){
+      if(near)part(strut,a*1.15,-.3,.15,.093,1.827,.148);
+      for(const row of [0,1])part(near?round:rect,a*1.15,-row*.8+.1,.3,1,near?1:.6,near?1:.35,.35)
+    }
+  };
+  [33,-3,-40].forEach(u=>mast(u,-30.1));front.forEach(u=>mast(u,vf));mast(32,vf);
+  for(const f of [postFront,postRear,strut,round])f.finish();
   // mỗi cột 1 đèn chiếu thật (SpotLight, không đổ bóng) rọi vào 1 ô của mặt sân → 7 ô gối nhau phủ kín sân 77 × 36 m (u −43,4…33,4; v ±18,2)
   // phía nhà lưới rọi nửa xa (v +7), phía khán đài chính rọi nửa gần nhà lưới (v −7): mỗi điểm trên sân nhận 2–3 chùm sáng
-  const aim=[[33,-30.1,26,6],[-3,-30.1,-5,7],[-40,-30.1,-36,6],[25,41.6,22,-7],[11,41.6,4,-7],[-30,41.6,-16,-7],[-48,41.6,-36,-7]],spots=[];
+  const aim=[[33,-30.1,26,6],[-3,-30.1,-5,7],[-40,-30.1,-36,6],[32,vf,22,-7],[front[0],vf,4,-7],[front[1],vf,-16,-7],[front[2],vf,-36,-7]],spots=[];
   // điện thoại: KHÔNG dùng 7 SpotLight (mỗi đèn tính cho mọi điểm ảnh của cả cảnh, kể cả ban ngày → giật); thay bằng 1 tấm sáng cộng màu phủ mặt sân
-  if(!MOBILE)aim.forEach(([u,v,tu,tv])=>{const L=new THREE.SpotLight(0xfff6e6,0,95,.62,.55,0);L.position.set(u,h-.6,v);L.target.position.set(tu,0,tv);fg.add(L,L.target);limitLightRange(L,150);spots.push(L)});
+  if(!MOBILE)aim.forEach(([u,v,tu,tv])=>{const L=new THREE.SpotLight(0xfff6e6,0,95,.62,.55,0);L.position.set(u,(v>0?13.9:h)-.6,v);L.target.position.set(tu,0,tv);fg.add(L,L.target);limitLightRange(L,150);spots.push(L)});
   let pool=null;if(MOBILE){const pc=document.createElement("canvas");pc.width=256;pc.height=128;const k=pc.getContext("2d"),g=k.createRadialGradient(128,64,10,128,64,128);g.addColorStop(0,"rgba(255,255,250,1)");g.addColorStop(.7,"rgba(250,252,255,.7)");g.addColorStop(1,"rgba(250,252,255,0)");k.fillStyle=g;k.fillRect(0,0,256,128);
     pool=new THREE.Mesh(new THREE.PlaneGeometry(92,46),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(pc),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0,toneMapped:false}));
     pool.rotation.x=-Math.PI/2;pool.position.set(-5,.32,0);pool.userData.noGround=1;pool.raycast=()=>{};pool.renderOrder=2;fg.add(pool)}
   // vầng sáng trên đầu đèn (thấy từ xa ban đêm)
   const gc=document.createElement('canvas');gc.width=gc.height=64;{const k=gc.getContext('2d'),g=k.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,250,230,1)');g.addColorStop(.25,'rgba(255,240,200,.55)');g.addColorStop(1,'rgba(255,240,200,0)');k.fillStyle=g;k.fillRect(0,0,64,64)}
   const glowM=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(gc),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0});
-  aim.forEach(([u,v])=>{const sp=new THREE.Sprite(glowM);sp.raycast=()=>{};sp.userData.noGround=1;sp.position.set(u,h,v);sp.scale.setScalar(9);fg.add(sp)});
-  // dãy đèn dưới mép mái khán đài chính (9 đèn) – soi cổ động viên ban đêm
-  for(let u=-32;u<=22.1;u+=6.75){const l=new THREE.Mesh(new THREE.BoxGeometry(1.3,.28,.5),lampM);l.position.set(u,7.75,28.7);l.rotation.x=-.5;fg.add(l);
+  aim.forEach(([u,v])=>{const sp=new THREE.Sprite(glowM);sp.raycast=()=>{};sp.userData.noGround=1;sp.position.set(u,v>0?13.9:h,v);sp.scale.setScalar(v>0?5:9);fg.add(sp)});
+  // dãy đèn dưới mép mái khán đài chính – soi cổ động viên ban đêm
+  for(let u=-32;u<=22.1;u+=6.75){if(u>-16.6&&u<4.76)continue;rect(u,7.695,28.48,1.3,.28,.5,0,0xffffff,-.5);
     const sp=new THREE.Sprite(glowM);sp.raycast=()=>{};sp.userData.noGround=1;sp.position.set(u,7.6,28.4);sp.scale.setScalar(3.6);fg.add(sp)}
+  rect.finish();
   const standL=MOBILE?null:new THREE.SpotLight(0xfff4e0,0,70,.95,.6,0);if(standL){standL.position.set(-5,15,16);standL.target.position.set(-5,3,35);fg.add(standL,standL.target);limitLightRange(standL,125)}
   // cầu thủ + cổ động viên tự sáng theo màu áo khi đèn sân bật (điện thoại không có đèn chiếu thật nên sáng mạnh hơn)
   let glowList=null;const collect=()=>{glowList=[];const add=x=>{if(x&&x.emissive&&!glowList.includes(x))glowList.push(x)};
     players.forEach(o=>o.p.traverse(m=>{if(m.isMesh)[].concat(m.material).forEach(add)}));scene.traverse(m=>{if(m.isMesh&&m.material)[].concat(m.material).forEach(x=>{if(x&&x.userData&&x.userData.nightGlow)add(x)})})};
-  FLOOD=(lit,day)=>{const k=Math.max(lit,.0);spots.forEach(L=>L.intensity=2.2*k);if(standL)standL.intensity=k*1.6;if(pool)pool.material.opacity=k*.2;lampM.emissiveIntensity=.6+k*4;glowM.opacity=k;
+  FLOOD=(lit,day)=>{const k=Math.max(lit,.0);spots.forEach(L=>L.intensity=2.2*k);if(standL)standL.intensity=k*1.6;if(pool)pool.material.opacity=k*.2;lampM.emissiveIntensity=.018+k*4;glowM.opacity=k;
     if(!glowList)collect();const g=k*(MOBILE?.5:.22);glowList.forEach(x=>{if(x.userData.instGlow)x.emissive.setScalar(g);else x.emissive.copy(x.color).multiplyScalar(g)})}}
 // ===== khán giả ngồi đúng từng ghế của khán đài mới (toạ độ ghế lấy từ San_Bong_DTHU_Da_Sua.blend: [y, mặt ghế z, x…]) =====
-if(SANBONG){const R=[[38.88,2.96,-34.8,-33.9,-32.9,-32,-31,-30.1,-29.1,-28.2,-27.2,-26.3,-25.3,-24.4,-23.4,-22.5,-21.5,-20.6,-19.6,-18.7,-17.7,-16.8,-15.8,-11.9,-10.9,-10,-9,-8.1,-7.1,-6.2,-5.2,-4.3,-3.3,-2.4,-1.4,-0.5,0.5,1.4,2.4,3.3,4.3,5.2,6.2,7.1,8.1,9,10,10.9,11.9,16.1,17.1,18,19,19.9,20.9,21.8,22.8,23.7,24.7,25.6,26.6,27.5,28.5,29.4,30.4,31.3,32.3,33.2,34.2,35.1],[40.24,3.32,-34.8,-33.9,-32.9,-32,-31,-30.1,-29.1,-28.2,-27.2,-26.3,-25.3,-24.4,-23.4,-22.5,-21.5,-20.6,-19.6,-18.7,-17.7,-16.8,-15.8,-11.9,-10.9,-10,-9,-8.1,-7.1,-6.2,-5.2,-4.3,-3.3,-2.4,-1.4,-0.5,0.5,1.4,2.4,3.3,4.3,5.2,6.2,7.1,8.1,9,10,10.9,11.9,16.1,17.1,18,19,19.9,20.9,21.8,22.8,23.7,24.7,25.6,26.6,27.5,28.5,29.4,30.4,31.3,32.3,33.2,34.2,35.1],[41.6,3.68,-34.8,-33.9,-32.9,-32,-31,-30.1,-29.1,-28.2,-27.2,-26.3,-25.3,-24.4,-23.4,-22.5,-21.5,-20.6,-19.6,-18.7,-17.7,-16.8,-15.8,-11.9,-10.9,-10,-9,-8.1,-7.1,-6.2,-5.2,-4.3,-3.3,-2.4,-1.4,-0.5,0.5,1.4,2.4,3.3,4.3,5.2,6.2,7.1,8.1,9,10,10.9,11.9,16.1,17.1,18,19,19.9,20.9,21.8,22.8,23.7,24.7,25.6,26.6,27.5,28.5,29.4,30.4,31.3,32.3,33.2,34.2,35.1],[42.96,4.04,-34.8,-33.9,-32.9,-32,-31,-30.1,-29.1,-28.2,-27.2,-26.3,-25.3,-24.4,-23.4,-22.5,-21.5,-20.6,-19.6,-18.7,-17.7,-16.8,-15.8,-11.9,-10.9,-10,-9,-8.1,-7.1,-6.2,-5.2,-4.3,-3.3,-2.4,-1.4,-0.5,0.5,1.4,2.4,3.3,4.3,5.2,6.2,7.1,8.1,9,10,10.9,11.9,16.1,17.1,18,19,19.9,20.9,21.8,22.8,23.7,24.7,25.6,26.6,27.5,28.5,29.4,30.4,31.3,32.3,33.2,34.2,35.1],[44.32,4.4,-34.8,-33.9,-32.9,-32,-31,-30.1,-29.1,-28.2,-27.2,-26.3,-25.3,-24.4,-23.4,-22.5,-21.5,-20.6,-19.6,-18.7,-17.7,-16.8,-15.8,-11.9,-10.9,-10,-9,-8.1,-7.1,-6.2,-5.2,-4.3,-3.3,-2.4,-1.4,-0.5,0.5,1.4,2.4,3.3,4.3,5.2,6.2,7.1,8.1,9,10,10.9,11.9,16.1,17.1,18,19,19.9,20.9,21.8,22.8,23.7,24.7,25.6,26.6,27.5,28.5,29.4,30.4,31.3,32.3,33.2,34.2,35.1],[45.68,4.76,-34.8,-33.9,-32.9,-32,-31,-30.1,-29.1,-28.2,-27.2,-26.3,-25.3,-24.4,-23.4,-22.5,-21.5,-20.6,-19.6,-18.7,-17.7,-16.8,-15.8,-11.9,-10.9,-10,-9,-8.1,-7.1,-6.2,-5.2,-4.3,-3.3,-2.4,-1.4,-0.5,0.5,1.4,2.4,3.3,4.3,5.2,6.2,7.1,8.1,9,10,10.9,11.9,16.1,17.1,18,19,19.9,20.9,21.8,22.8,23.7,24.7,25.6,26.6,27.5,28.5,29.4,30.4,31.3,32.3,33.2,34.2,35.1],[-31.88,0.79,-41.5,-40.4,-39.4,-38.3,-37.3,-36.2,-35.2,-34.1,-33.1,-32,-31,-29.9,-28.9,-27.8,-26.8,-25.7,-24.7,-23.6,-22.6,-21.5,-20.5,-19.4,-18.4,-17.3,-16.3,-15.2,-14.2,-10.8,-9.7,-8.7,8.5,9.6,10.6,14.4,15.5,16.5,17.6,18.6,19.7,20.7,21.8,22.8,23.9,24.9,26,27,28.1,29.1,30.2,31.2,32.3,33.3,34.4,35.4,36.5,37.5,38.6,39.6,40.7,41.7],[-33.16,1.51,-41.5,-40.4,-39.4,-38.3,-37.3,-36.2,-35.2,-34.1,-33.1,-32,-31,-29.9,-28.9,-27.8,-26.8,-25.7,-24.7,-23.6,-22.6,-21.5,-20.5,-19.4,-18.4,-17.3,-16.3,-15.2,-14.2,-10.8,-9.7,-8.7,8.5,9.6,10.6,14.4,15.5,16.5,17.6,18.6,19.7,20.7,21.8,22.8,23.9,24.9,26,27,28.1,29.1,30.2,31.2,32.3,33.3,34.4,35.4,36.5,37.5,38.6,39.6,40.7,41.7],[-34.44,2.23,-41.5,-40.4,-39.4,-38.3,-37.3,-36.2,-35.2,-34.1,-33.1,-32,-31,-29.9,-28.9,-27.8,-26.8,-25.7,-24.7,-23.6,-22.6,-21.5,-20.5,-19.4,-18.4,-17.3,-16.3,-15.2,-14.2,-10.8,-9.7,-8.7,8.5,9.6,10.6,14.4,15.5,16.5,17.6,18.6,19.7,20.7,21.8,22.8,23.9,24.9,26,27,28.1,29.1,30.2,31.2,32.3,33.3,34.4,35.4,36.5,37.5,38.6,39.6,40.7,41.7]],pal=[0xd8231a,0xf4f4f4,0x2455a8,0x1d1b1a,0xf2c21a,0xe07a9a,0x2e9b45],spots=[];
-  R.forEach(([y,z,...xs])=>xs.forEach(x=>{if(Math.random()<.72)spots.push([-.8*x-5,.8*z+.19,.8*y])}));   // blend → fg: u=−0,8x−5, v=0,8y
+if(SANBONG){const R=[[38.88,2.96,-34.8,-33.9,-32.9,-32,-31,-30.1,-29.1,-28.2,-27.2,-26.3,-25.3,-24.4,-23.4,-22.5,-21.5,-20.6,-19.6,-18.7,-17.7,-16.8,-15.8,-11.9,-10.9,-10,-9,-8.1,-7.1,-6.2,-5.2,-4.3,-3.3,-2.4,-1.4,-0.5,0.5,1.4,2.4,3.3,4.3,5.2,6.2,7.1,8.1,9,10,10.9,11.9,16.1,17.1,18,19,19.9,20.9,21.8,22.8,23.7,24.7,25.6,26.6,27.5,28.5,29.4,30.4,31.3,32.3,33.2,34.2,35.1],[40.24,3.32,-34.8,-33.9,-32.9,-32,-31,-30.1,-29.1,-28.2,-27.2,-26.3,-25.3,-24.4,-23.4,-22.5,-21.5,-20.6,-19.6,-18.7,-17.7,-16.8,-15.8,-11.9,-10.9,-10,-9,-8.1,-7.1,-6.2,-5.2,-4.3,-3.3,-2.4,-1.4,-0.5,0.5,1.4,2.4,3.3,4.3,5.2,6.2,7.1,8.1,9,10,10.9,11.9,16.1,17.1,18,19,19.9,20.9,21.8,22.8,23.7,24.7,25.6,26.6,27.5,28.5,29.4,30.4,31.3,32.3,33.2,34.2,35.1],[41.6,3.68,-34.8,-33.9,-32.9,-32,-31,-30.1,-29.1,-28.2,-27.2,-26.3,-25.3,-24.4,-23.4,-22.5,-21.5,-20.6,-19.6,-18.7,-17.7,-16.8,-15.8,-11.9,-10.9,-10,-9,-8.1,-7.1,-6.2,-5.2,-4.3,-3.3,-2.4,-1.4,-0.5,0.5,1.4,2.4,3.3,4.3,5.2,6.2,7.1,8.1,9,10,10.9,11.9,16.1,17.1,18,19,19.9,20.9,21.8,22.8,23.7,24.7,25.6,26.6,27.5,28.5,29.4,30.4,31.3,32.3,33.2,34.2,35.1],[42.96,4.04,-34.8,-33.9,-32.9,-32,-31,-30.1,-29.1,-28.2,-27.2,-26.3,-25.3,-24.4,-23.4,-22.5,-21.5,-20.6,-19.6,-18.7,-17.7,-16.8,-15.8,-11.9,-10.9,-10,-9,-8.1,-7.1,-6.2,-5.2,-4.3,-3.3,-2.4,-1.4,-0.5,0.5,1.4,2.4,3.3,4.3,5.2,6.2,7.1,8.1,9,10,10.9,11.9,16.1,17.1,18,19,19.9,20.9,21.8,22.8,23.7,24.7,25.6,26.6,27.5,28.5,29.4,30.4,31.3,32.3,33.2,34.2,35.1],[44.32,4.4,-34.8,-33.9,-32.9,-32,-31,-30.1,-29.1,-28.2,-27.2,-26.3,-25.3,-24.4,-23.4,-22.5,-21.5,-20.6,-19.6,-18.7,-17.7,-16.8,-15.8,-11.9,-10.9,-10,-9,-8.1,-7.1,-6.2,-5.2,-4.3,-3.3,-2.4,-1.4,-0.5,0.5,1.4,2.4,3.3,4.3,5.2,6.2,7.1,8.1,9,10,10.9,11.9,16.1,17.1,18,19,19.9,20.9,21.8,22.8,23.7,24.7,25.6,26.6,27.5,28.5,29.4,30.4,31.3,32.3,33.2,34.2,35.1],[45.68,4.76,-34.8,-33.9,-32.9,-32,-31,-30.1,-29.1,-28.2,-27.2,-26.3,-25.3,-24.4,-23.4,-22.5,-21.5,-20.6,-19.6,-18.7,-17.7,-16.8,-15.8,-11.9,-10.9,-10,-9,-8.1,-7.1,-6.2,-5.2,-4.3,-3.3,-2.4,-1.4,-0.5,0.5,1.4,2.4,3.3,4.3,5.2,6.2,7.1,8.1,9,10,10.9,11.9,16.1,17.1,18,19,19.9,20.9,21.8,22.8,23.7,24.7,25.6,26.6,27.5,28.5,29.4,30.4,31.3,32.3,33.2,34.2,35.1],[-31.88,0.79,-41.5,-40.4,-39.4,-38.3,-37.3,-36.2,-35.2,-34.1,-33.1,-32,-31,-29.9,-28.9,-27.8,-26.8,-25.7,-24.7,-23.6,-22.6,-21.5,-20.5,-19.4,-18.4,-17.3,-16.3,-15.2,-14.2,-10.8,-9.7,-8.7,8.5,9.6,10.6,14.4,15.5,16.5,17.6,18.6,19.7,20.7,21.8,22.8,23.9,24.9,26,27,28.1,29.1,30.2,31.2,32.3,33.3,34.4,35.4,36.5,37.5,38.6,39.6,40.7,41.7],[-33.16,1.51,-41.5,-40.4,-39.4,-38.3,-37.3,-36.2,-35.2,-34.1,-33.1,-32,-31,-29.9,-28.9,-27.8,-26.8,-25.7,-24.7,-23.6,-22.6,-21.5,-20.5,-19.4,-18.4,-17.3,-16.3,-15.2,-14.2,-10.8,-9.7,-8.7,8.5,9.6,10.6,14.4,15.5,16.5,17.6,18.6,19.7,20.7,21.8,22.8,23.9,24.9,26,27,28.1,29.1,30.2,31.2,32.3,33.3,34.4,35.4,36.5,37.5,38.6,39.6,40.7,41.7],[-34.44,2.23,-41.5,-40.4,-39.4,-38.3,-37.3,-36.2,-35.2,-34.1,-33.1,-32,-31,-29.9,-28.9,-27.8,-26.8,-25.7,-24.7,-23.6,-22.6,-21.5,-20.5,-19.4,-18.4,-17.3,-16.3,-15.2,-14.2,-10.8,-9.7,-8.7,8.5,9.6,10.6,14.4,15.5,16.5,17.6,18.6,19.7,20.7,21.8,22.8,23.9,24.9,26,27,28.1,29.1,30.2,31.2,32.3,33.3,34.4,35.4,36.5,37.5,38.6,39.6,40.7,41.7]],pal=[0x983834,0xdfe5e1,0x284a71,0x1d2531,0xd1ba72,0x607c9a,0x397968],spots=[];
+  R.forEach(([y,z,...xs])=>xs.forEach(x=>{if(Math.random()<.13)spots.push([-.8*x-5,.8*z+.19,.8*y])}));   // blend → fg: u=−0,8x−5, v=0,8y
   const n=spots.length,bm=new THREE.InstancedMesh(new THREE.BoxGeometry(.4,.58,.26),M(0xffffff),n),hm=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,8,6),M(0xe2b48c),n),d=new THREE.Object3D();
   spots.forEach(([u,y,v],i)=>{d.position.set(u,y+.29,v);d.updateMatrix();bm.setMatrixAt(i,d.matrix);bm.setColorAt(i,new THREE.Color(pal[(Math.random()*7)|0]));d.position.y=y+.74;d.updateMatrix();hm.setMatrixAt(i,d.matrix)});
   bm.castShadow=true;fg.add(bm,hm);
@@ -2028,7 +2128,7 @@ function nhaKhoa(){const redraw=[],tex=(w,h,f)=>{const c=document.createElement(
   lbl('Nha khoa Phương Thành',X(kx),KH+5,Z(ky),1);reg('Nha khoa Phương Thành',P,X(kx),Z(ky),KH);
   lbl('Cổng Nha khoa',X(gx),PH+5,Z(925),.95);reg('Cổng Nha khoa',G,X(gx),Z(925),PH,'cong');
 }
-parkingAreas(THREE,scene,{X,Z,RD,colliders,lbl,reg});
+parkingAreas(THREE,scene,{nx:await parkingMaps,X,Z,RD,colliders,lbl,reg,addCol,addWalk,logo:logoTex});
 // HỒ CON RÙA – dựng lại theo bộ ảnh tham chiếu: hồ tròn, viền đá granite sẫm + dải sỏi vàng, vòng nước xanh rêu,
 // lối đi lát đá sẫm dẫn vào bệ giữa, tượng rùa xanh đồng đội bia đá sa thạch có logo, tượng rồng men xanh phun nước vào giữa.
 // ===== HỒ CON RÙA – chuyển từ gói Ho_Con_Rua_DThU_ThreeJS (pond.js, turtle.js, dragon.js; số liệu ước dựng theo ảnh) =====
@@ -2204,9 +2304,14 @@ const TPOND=(()=>{
 const paving=buildPaving({THREE,scene,rowPlan,ROADS,RFLAT,RD,S,X,Z,MOBILE,style:ROAD_STYLE});
 kerbside(scene,X,Z,colliders,reflectionMap);
 shadeB(scene,REG,await readyB,renderer);
+if(newA4)placeA4Court(scene,REG.find(p=>p.n==='A4').obj,{addCol,addWalk,colliders});
+const streetExit=buildExit(scene,REG.find(p=>p.n==='A4').obj,await exitTask,{paving,addCol,addWalk,mergeStatic});
+const gatePlot=gateGarden(scene,{addCol,addWalk,maps:await parkingMaps});
+const sideCourt=sideH1(scene,{addCol,addWalk,maps:await parkingMaps});
+const parkingHall=makeParking(scene,{addCol,addWalk,maps:await parkingMaps,REG});pickables.push(parkingHall);
 const landscape=plantCampus({THREE,scene,rowPlan,kvPlan,S,X,Z,ROADS,insideCampus,campusOutline,
   inField,blocked,colliders,paving,MOBILE,createTreeShadows});
-welcome(scene,logoTex,colliders);shadeWalk(scene,colliders);const westPool=plantCourt(scene,colliders,paving);finishCourt(scene,logoTex,rowPlan,addCol);
+welcome(scene,logoTex,colliders);shadeWalk(scene,colliders);const courtHeight=finishCourt(scene,logoTex,rowPlan,addCol);const westPool=plantCourt(scene,colliders,paving,courtHeight);
 const T=landscape.trees,dm=new THREE.Object3D();
 let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
 // Group distant vegetation in spatial tiles so the renderer can cull it.
@@ -2228,6 +2333,7 @@ for(let j=0;j<1800;j++){
   if(!woodland.has(key))woodland.set(key,[]);
   woodland.get(key).push([x,z,.89+rnd()*1.6,rnd()]);
 }
+const distantTrees=[];
 const [forestGeo,forestMat]=forestTrees(THREE,mergeGeometries);
 const forestColor=new THREE.Color();
 for(const tile of woodland.values()){
@@ -2240,13 +2346,20 @@ for(const tile of woodland.values()){
     crowns.setMatrixAt(i,dm.matrix);
     crowns.setColorAt(i,forestColor.setHSL(.18+hue*.24,.23,.29+hue*.26));
   });
-  scene.add(crowns);
+  crowns.computeBoundingSphere();distantTrees.push(crowns);scene.add(crowns);
 }
 for(let i=0;i<80;i++){const x=-560+rnd()*1120,z=-560+rnd()*700;if(Math.abs(x)<300&&z>-145&&z<135||inRiver(x,z))continue;const hh=new THREE.Group();hh.position.set(x,0,z);hh.rotation.y=rnd()*3;scene.add(hh);
   box(8+rnd()*5,3.2,6+rnd()*3,0,1.6,0,0xe9e6dd,hh);box(10,.6,8,0,3.5,0,[0xc9503a,0xb8bec4,0x8a4a3a][i%3],hh)}
 
 // điều khiển
 const bViews={
+  cuahang:[[-1.91,1.72,-62.158],[.042,3.286,-58.04]],
+  nhaxe1:[[-7.9,1.7,-60.23],[8.3,2.86,-68.39]],
+  canteenfront:[[.39,1.72,-65.79],[-.76,2.88,-57.09]],
+  gatebout:[[-13.54,1.83,97.26],[-12.94,2.12,78.59]],
+  canteen:[[-12.7,1.82,-43],[-5,4,-68]],
+  parking:[[-11.8,1.78,-57],[4,3.1,-68]],
+  b5side:[[-11.74,1.66,-49],[-29,4,-54]],
   condao:[[-102.37,1.83,78.3],[-102.37,5.87,59.67]],
   gatec:[[-102.368,1.78,96.2],[-102.368,4.72,59.67]],
   nhaxe3:[[-73,1.77,77.7],[-65.7,3.33,60.9]],
@@ -2277,7 +2390,7 @@ const campusViews={
 };
 // Matching pairs of street cameras and walk starts. The last two fields are
 // the vertical field of view and the building associated with each stop.
-const courtAngles={"docsoi": [[17.967, 1.684, -26.486], [26.734, 2.29, -28.712], 52, "H1"],
+const courtAngles={...parkingAngles,...anglesA4,"docsoi": [[17.967, 1.684, -26.486], [26.734, 2.29, -28.712], 52, "H1"],
   "doidien": [[17.18, 1.672, -11.53], [23.78, 2.41, -6.871], 54, "H1"],
   "vomxanh": [[-2.67, 1.69, -30.911], [-15.952, 3.03, -43.329], 52, "B5"],
   "daosen": [[8.428, 1.58, -16.927], [4.927, 1.41, -18.83], 71, "H1"],
@@ -2302,31 +2415,58 @@ const courtAngles={"docsoi": [[17.967, 1.684, -26.486], [26.734, 2.29, -28.712],
   "thamdo": [[14.89, 1.765, -16.58], [26, 2.829, -16.94], 55, "H1"],
   "ngoaitroi": [[-3.113, 1.738, -32.473], [-15.582, 2.851, -42.891], 51, "B5"]};
 const courtValues=fn=>Object.fromEntries(Object.entries(courtAngles).map(([key,v])=>[key,fn(v)]));
-const V={...courtValues(v=>v.slice(0,2)),kvlake:[[104.328,1.25,-17.207],[126.757,14.96,-49.598]],kvwing:[[111.3346, 33, 21.6599], [129.3667, 23.0, -51.3244]],kvdrone:[[100.376, 82, 62.7228], [131.302, 21, -51.9196]],...bViews,...campusViews,h1front:[[93,30,39],[44,15,-16]],glass:[[102,15.6,45],[72,8,8]],a1:[[48,5.1,53],[45,7.4,11]],garden:[[56,54,37],[65,9,-11]],arcade:[[60.5,2.25,1],[79,4.5,-18]],miniature:[[44,53,61],[62,12,-7]],stand:[[72,29,-67],[73,6,-15]],plan:[[62.1,112,-15.2],[62.1,0,-15.26]],over:[[0,330,330],[0,0,-5]],campus:[[90,61,108],[90,14,-15]],futsal:[[-102.368,1.95,81.55],[-102.368,5.97,57.0]],h2:[[152.77,1.85,13.0],[158.4,6.94,-4.61]],kv:[[81.551, 29, 26.0401], [128.8471, 23.25, -49.1495]],kvfield:[[101.05,30.7,33.917],[124.649,21.6,-53.325]],kvside:[[75.419,9.2,-72.442],[118.669,23.1,-66.423]],kvfoyer:[[115.805,2.05,-31.583],[130.096,5.14,-47.449]],kvterrace:[[113.872,19.55,-16.679],[128.281,19.32,-48.319]],kvyard:[[103.85,23,1.02],[124.29,7.66,-51.015]],kvroof:[[106.511,41.9,-5.885],[127.317,40.43,-47.17]],square:[[189.211,32,56.053],[210.789,3,10.526]],model:[[72,77,213],[68,4,11]],gate:[[86,13,139],[60,8,85]],top:[[0,560,60],[0,0,-5]],photo:[[130,35.6,30],[40,18,-10]],river:[[4.45,45.7,79.4],[82.15,40.7,16]],pitch:[[118,32,-136],[60,3,-55]]};
+function fieldViewPoint(u,v,h){return [71.31579+u*.809017-v*.587785,h,-81.57895+u*.587785+v*.809017]}
+const pitchViews={
+ ...{"h1nguoc": [[-33.348493, 86.6, -60.919131], [30.63863, 11.6, -39.58], 36.8, 10.45], "h1san": [[-63.255819, 109.090375, -70.996134], [31.217013, 12.75, -35.72], 24.92, 10.45]},
+ flyh1:[fieldViewPoint(-12,-55,62),fieldViewPoint(-10.2,64.9865,5.7993),22.86736,10.45],
+ flyroof:[fieldViewPoint(17,19,48),fieldViewPoint(15,70,23.2),24.4,10.45],
+ flydeck:[fieldViewPoint(-5,-20,29),fieldViewPoint(-5,33,5.2),35,10.45],
+ flyb6:[fieldViewPoint(-34,-2,45),fieldViewPoint(-48,54,9),36.4,10.45],
+ flytt:[[14,35,-89],[9.74,7,-44.47],32,10.45],
+ flymap:[fieldViewPoint(-8,48,146),fieldViewPoint(-8,50,0),33.3,12.2],
+ flyseat:[fieldViewPoint(-5,7.3,1.79),fieldViewPoint(-5,30,5),47.5,10.45],
+ flylobby:[fieldViewPoint(6.2,22,1.83),fieldViewPoint(6.2,35,4.5),63,12.1]
+};
+
+const V={...courtValues(v=>v.slice(0,2)),kvlake:[[104.328,1.25,-17.207],[126.757,14.96,-49.598]],kvwing:[[111.3346, 33, 21.6599], [129.3667, 23.0, -51.3244]],kvdrone:[[100.376, 82, 62.7228], [131.302, 21, -51.9196]],...bViews,...campusViews,h1front:[[93,30,39],[44,15,-16]],glass:[[102,15.6,45],[77.95,8,14.01]],a1:[[48,5.1,53],[45,7.4,11]],garden:[[56,54,37],[65,9,-11]],arcade:[[60.5,2.25,1],[79,4.5,-18]],miniature:[[44,53,61],[62,12,-7]],stand:[[72,29,-67],[73,6,-15]],plan:[[62.1,112,-15.2],[62.1,0,-15.26]],over:[[0,330,330],[0,0,-5]],campus:[[90,61,108],[90,14,-15]],futsal:[[-102.368,1.95,81.55],[-102.368,5.97,57.0]],h2:[[152.77,1.85,13.0],[158.4,6.94,-4.61]],kv:[[81.551, 29, 26.0401], [128.8471, 23.25, -49.1495]],kvfield:[[101.05,30.7,33.917],[124.649,21.6,-53.325]],kvside:[[75.419,9.2,-72.442],[118.669,23.1,-66.423]],kvfoyer:[[115.805,2.05,-31.583],[130.096,5.14,-47.449]],kvterrace:[[113.872,19.55,-16.679],[128.281,19.32,-48.319]],kvyard:[[103.85,23,1.02],[124.29,7.66,-51.015]],kvroof:[[106.511,41.9,-5.885],[127.317,40.43,-47.17]],square:[[189.211,32,56.053],[210.789,3,10.526]],model:[[72,77,213],[68,4,11]],gate:[[86,13,139],[60,8,85]],top:[[0,560,60],[0,0,-5]],photo:[[130,35.6,30],[40,18,-10]],river:[[4.45,45.7,79.4],[82.15,40.7,16]],pitch:[[118,32,-136],[60,3,-55]]};
 camera.position.set(...V.over[0]);controls.target.set(...V.over[1]);controls.update();
 let tw=null;
-const viewHours={...courtValues(()=>9.47),kvlake:14.7,kvdrone:9.2,kvwing:9.2,...Object.fromEntries(Object.keys({...bViews,...campusViews}).map(k=>[k,14.7])),buoitoi:18.3,b5dem:18.4,b1:15.63,b2:15.71,b3:15.79,b4:15.88,b5:15.7,store:15.61,court:15.85,balcony:15.6,lane:15.88,arch:15.86,"garden":10.9,"miniature":10.9,"arcade":10.7,"stand":14,"plan":11.5,"campus":14.7,"glass":14.7,"h1front":14.7,"a1":14.7,"futsal":11.5,"h2":14.7,"kv":9.2,"kvfield":9.2,"kvside":9.2,"kvfoyer":9.2,"kvterrace":9.2,"kvyard":9.2,"kvroof":9.2,"square":10.1,"model":10.5,"photo":10.7,"river":17.1};
-const entryViews={buoitoi:'Cửa hàng tiện lợi',b5dem:'B5',...courtValues(v=>v[3]),kvlake:'NHÀ KHÁT VỌNG',kvdrone:'NHÀ KHÁT VỌNG',kvwing:'NHÀ KHÁT VỌNG',kvfield:'NHÀ KHÁT VỌNG',kvside:'NHÀ KHÁT VỌNG',kvfoyer:'NHÀ KHÁT VỌNG',kvterrace:'NHÀ KHÁT VỌNG',kvyard:'NHÀ KHÁT VỌNG',kvroof:'NHÀ KHÁT VỌNG',h1front:'H1',glass:'A1',a1:'A1',campus:'A1',condao:'Sân Futsal',gatec:'Cổng C',nhaxe3:'Nhà để xe 3',caheo:'B1',foot:"B2",pair:"A2",east:"A8",west:"C1",...{"gateb": "Cổng B", "court": "B2", "store": "Cửa hàng tiện lợi", "b1": "B1", "b2": "B2", "b3": "B3", "b4": "B4", "b5": "B5", "arch": "B5", "full": "Cổng B", "tennis": "Cửa hàng tiện lợi", "balcony": "B1", "lane": "Cổng B"},plan:'A4',stand:'A4',garden:'A4',arcade:'H1',h2:'H2',futsal:'Sân Futsal',kv:'NHÀ KHÁT VỌNG'};
+const viewHours={...courtValues(()=>9.47),...Object.fromEntries(Object.keys(parkingAngles).map(k=>[k,k==="h1lotus"?10.45:14.7])),...Object.fromEntries(Object.keys(anglesA4).map(k=>[k,k.startsWith('ra4')?9.75:11.5])),kvlake:14.7,kvdrone:9.2,kvwing:9.2,...Object.fromEntries(Object.keys({...bViews,...campusViews}).map(k=>[k,14.7])),canteen:15.2,parking:15.2,b5side:15.2,buoitoi:18.3,b5dem:18.4,b1:15.63,b2:15.71,b3:15.79,b4:15.88,b5:15.7,store:15.61,court:15.85,balcony:15.6,lane:15.88,arch:15.86,"garden":10.9,"miniature":10.9,"arcade":10.7,"stand":14,"plan":11.5,"campus":14.7,"glass":14.7,"h1front":14.7,"a1":14.7,"futsal":11.5,"h2":14.7,"kv":9.2,"kvfield":9.2,"kvside":9.2,"kvfoyer":9.2,"kvterrace":9.2,"kvyard":9.2,"kvroof":9.2,"square":10.1,"model":10.5,"photo":10.7,"river":17.1};
+const entryViews={cuahang:'Căn tin Chị Cương',nhaxe1:'Nhà để xe 1',canteenfront:'Căn tin Chị Cương',gatebout:'Cổng B',parking:'Nhà để xe 1',canteen:'Nhà để xe 1',b5side:'B5',buoitoi:'Cửa hàng tiện lợi',b5dem:'B5',...courtValues(v=>v[3]),kvlake:'NHÀ KHÁT VỌNG',kvdrone:'NHÀ KHÁT VỌNG',kvwing:'NHÀ KHÁT VỌNG',kvfield:'NHÀ KHÁT VỌNG',kvside:'NHÀ KHÁT VỌNG',kvfoyer:'NHÀ KHÁT VỌNG',kvterrace:'NHÀ KHÁT VỌNG',kvyard:'NHÀ KHÁT VỌNG',kvroof:'NHÀ KHÁT VỌNG',h1front:'H1',glass:'A1',a1:'A1',campus:'A1',condao:'Sân Futsal',gatec:'Cổng C',nhaxe3:'Nhà để xe 3',caheo:'B1',foot:"B2",pair:"A2",east:"A8",west:"C1",...{"gateb": "Cổng B", "court": "B2", "store": "Cửa hàng tiện lợi", "b1": "B1", "b2": "B2", "b3": "B3", "b4": "B4", "b5": "B5", "arch": "B5", "full": "Cổng B", "tennis": "Cửa hàng tiện lợi", "balcony": "B1", "lane": "Cổng B"},plan:'A4',stand:'A4',garden:'A4',arcade:'H1',h2:'H2',futsal:'Sân Futsal',kv:'NHÀ KHÁT VỌNG'};
 let walkPreset=null,viewName='gate';
 // Preserve the focal length of the reference photos, including the
 // long-lens aerial shot. Free exploration uses the regular field of view.
 const h3Lens={...courtValues(v=>v[2]),kv:35.5,kvfield:38,kvside:53,kvfoyer:47.5,kvterrace:39,kvroof:36,kvlake:60.2,kvwing:45.5,kvdrone:27.5};
+for(const [id,[p,t,f,time]] of Object.entries(pitchViews)){
+  V[id]=[p,t];viewHours[id]=time;h3Lens[id]=f;
+  entryViews[id]=['flyroof','h1nguoc','h1san'].includes(id)?'H1':id==='flytt'?'TT Học liệu':id==='flyb6'?'B6':'Sân bóng đá 11 người';
+}
+// The reference is cropped to 1228 by 360. Preserve its horizontal coverage on a smaller screen.
+function fitPitchView(id){
+ const ratio=id==='flyh1'?1228/360:['h1nguoc','h1san'].includes(id)?1275/621:1.85;
+ useLens(Math.min(98,2*Math.atan(Math.tan(h3Lens[id]*R/2)*Math.max(1,ratio/camera.aspect))/R));
+}
 function useLens(fov){
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
 }
 function prepareView(name){
   useLens(name==='condao'?(camera.aspect<.8?68:49):h3Lens[name]||46);
   viewName=name;
-  controls.minDistance=Object.hasOwn(courtAngles,name)||name==='caheo'?3:15;
+  const pitchGround=name==='flyseat'||name==='flylobby';
+  controls.minDistance=pitchGround||Object.hasOwn(courtAngles,name)||['caheo','cuahang'].includes(name)?3:15;
   walkPreset=REG.find(r=>r.n===entryViews[name])||null;
   // Low-level architectural views look up slightly. Keep the orbit above the paving.
-  if(Object.hasOwn(courtAngles,name)||['condao','nhaxe3','caheo','gatec'].includes(name)){
+  if(Object.hasOwn(courtAngles,name)||['condao','nhaxe3','caheo','gatec','gatebout','canteen','parking','b5side','nhaxe1','canteenfront','cuahang'].includes(name)){
     const [[x,,z],[u,,v]]=V[name];
     walkPreset={...walkPreset,entry:{x,z},entryYaw:Math.atan2(x-u,z-v)};
   }
+  if(pitchGround){
+   const [[x,,z],[u,,v]]=V[name];
+   walkPreset={...walkPreset,entry:{x,z},entryYaw:Math.atan2(x-u,z-v)};
+  }
   if(name==='court')walkPreset={...walkPreset,entry:{x:-17.946,z:rowPlan.parkingZ+.25},entryYaw:Math.PI/2};
   if(name==='arch')walkPreset={...walkPreset,entry:{x:-12.9,z:-14.1},entryYaw:0};
-  controls.maxPolarAngle=Object.hasOwn(courtAngles,name)||Object.hasOwn(bViews,name)||name==='a1'||name==='arcade'||name==='futsal'||name==='h2'||name==='kv'||name==='kvlake'||name==='kvfoyer'?Math.PI*.64:name==='kvside'?Math.PI*.69:Math.PI*.49;
+  controls.maxPolarAngle=pitchGround?Math.PI*.64:name==='h1upper'?Math.PI*.918:Object.hasOwn(courtAngles,name)||Object.hasOwn(bViews,name)||name==='a1'||name==='arcade'||name==='futsal'||name==='h2'||name==='kv'||name==='kvlake'||name==='kvfoyer'?Math.PI*.64:name==='kvside'?Math.PI*.69:Math.PI*.49;
   if(Object.hasOwn(viewHours,name)){
     trg.value=viewHours[name];setTime(+trg.value);
   }
@@ -2334,6 +2474,7 @@ function prepareView(name){
 // Leave room for the full elevation on portrait displays. A centred target
 // prevents the off-axis pitch view from putting H3 outside the right edge.
 function framePreset(id,p,t){
+  if(Object.hasOwn(pitchViews,id)){fitPitchView(id);return}
   if(camera.aspect>=.8||['arcade','gateb','condao','gatec','caheo','nhaxe3'].includes(id))return;
   // Frame the whole short gable and its steps, including on a portrait screen.
   if(['court','store','b1','b2','b3','b4','b5','buoitoi','b5dem'].includes(id)){
@@ -2342,6 +2483,8 @@ function framePreset(id,p,t){
     return;
   }
   if(Object.hasOwn(courtAngles,id)){
+    if(Object.hasOwn(parkingAngles,id)){useLens(Math.min(90,h3Lens[id]*1.42));return}
+    if(Object.hasOwn(anglesA4,id)){useLens(Math.min(97,h3Lens[id]*1.68));return}
     if(id==='daya1'){p.set(11.88,1.89,26.35);t.set(28.39,6.8,15.64);useLens(65)}
     if(id==='hosen'){p.set(-1.82,1.72,-14.36);t.set(12,4.86,-18.81);useLens(72)}
     if(id==='congchao'){p.set(-3.25,1.76,.44);t.set(14.5,2.4,.44);useLens(73)}
@@ -2395,7 +2538,7 @@ placesB.onclick=()=>{setMenu('more',false);setMenu('places',!document.body.class
 moreB.onclick=()=>{setMenu('places',false);setMenu('more',!document.body.classList.contains('menu-more'))};
 document.querySelectorAll('.btns.places button').forEach(b=>b.addEventListener('click',()=>setMenu('places',false)));
 document.querySelectorAll('.btns .more').forEach(b=>b.addEventListener('click',()=>setMenu('more',false)));
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;if(!walk&&Object.hasOwn(pitchViews,viewName))fitPitchView(viewName);camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 // ===== Nhân vật điều khiển được, NPC, đèn đường =====
 function person(shirt,pants,skin=0xe2b48c,hair=0x1d1b1a,pack=true){
   const p=new THREE.Group();
@@ -2585,6 +2728,7 @@ const mkRIG=()=>(BIKE&&me.levels)?(()=>{const u=me.levels[0].object.userData;
     m.castShadow=true;m.frustumCulled=false;m.visible=false;pv.add(m);return {pv,rigid,m,b0,b1,a:-jy,b:jy-end,hx}};
   return {ll:mk(u.ll,.075),rl:mk(u.rl,.075),la:mk(u.la,.07,true),ra:mk(u.ra,.07,true),hipY:u.ll.position.y}})():null;
 let RIG=mkRIG();   // dựng lại khi đổi giới tính (setGender)
+me.userData.castRig=RIG;
 const lodHi=on=>{if(!me.levels)return;me.autoUpdate=!on;if(on)me.levels.forEach((l,i)=>l.object.visible=i===0)};   // đạp xe/ngồi: luôn dùng mẫu chi tiết (mẫu LOD xa không có khung xương → tay chân bật về tư thế đứng)
 const rigOn=on=>{lodHi(on);if(RIG)['ll','rl','la','ra'].forEach(k=>{const r=RIG[k];r.rigid.visible=!on;r.m.visible=on;r.pv.rotation.x=0;r.b0.rotation.z=0})};
 const _ik=new THREE.Vector3(),_ip=new THREE.Vector3();
@@ -2767,7 +2911,7 @@ const mkWARD=()=>(CH&&me.levels&&me.levels[0].object.userData.P)?(()=>{
     document.querySelectorAll('#wardgrid button').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
     {const ce=document.getElementById('choutfit');if(ce)ce.textContent='Trang phục: '+OUTFITS.find(o=>o.id===id).n}
     try{localStorage.setItem('dthu_outfit',id)}catch(e){}
-    WARD.cur=id}
+    WARD.cur=id;animeMe?.setOutfit(id)}
   return {apply,cur:'school',fs}})():null;
 let WARD=mkWARD();
 // ===== Giới tính nhân vật chính (tab Giới tính): thay bộ phận tại chỗ bằng mẫu nam/nữ theo file tham chiếu (dthu_player.py),
@@ -2783,7 +2927,7 @@ function setGender(g){if(!HAS_PL||!me.levels)return;const fem=g==='f',P=fem?'PF_
   const outfit=WARD?WARD.cur:'school',{skin,hair}=hi.userData;
   hi.clear();const nh=studentHi(fem,skin,hair,false,false,P);[...nh.children].forEach(c=>hi.add(c));hi.userData=nh.userData;
   me.userData={...nh.userData,legK:fem?.65:1};
-  RIG=mkRIG();WARD=mkWARD();if(WARD)WARD.apply(outfit)}
+  RIG=mkRIG();me.userData.castRig=RIG;WARD=mkWARD();animeMe?.setGender(fem);if(WARD)WARD.apply(outfit)}
 // ===== Bảng NHÂN VẬT (nút 👤 / phím O): các mục con dạng tab – Trang phục, Tên hiển thị; chức năng nhân vật mới thêm tab vào đây =====
 {const panel=document.getElementById('wardrobe'),grid=document.getElementById('wardgrid'),ob=document.getElementById('outfit'),hex=c=>'#'+c.toString(16).padStart(6,'0');
   const tab=k=>{panel.querySelectorAll('.ch-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===k));panel.querySelectorAll('.ch-sec').forEach(s=>s.hidden=s.dataset.sec!==k)};
@@ -2832,7 +2976,7 @@ function setGender(g){if(!HAS_PL||!me.levels)return;const fem=g==='f',P=fem?'PF_
 // • Đèn pha xe đạp: chiều tối / ban đêm sáng theo tốc độ (như đèn dynamo) – dừng xe hoặc đạp chậm thì yếu dần rồi tắt.
 // Lựa chọn túi đồ và các thẻ đã nhặt được nhớ trong trình duyệt (localStorage).
 const BAG=(()=>{const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-  const ON=Object.assign({balo:false,thermos:false,torch:false},ld('dthu_bag',{}));
+  const ON=Object.assign({balo:false,thermos:false,torch:false,jacket:false},ld('dthu_bag',{}));
   const prep=o=>{o.traverse(m=>{if(m.isMesh)m.castShadow=true});return o};
   const balo=ACC.balo?prep(ACC.balo.clone(true)):null,thermos=ACC.thermos?prep(ACC.thermos.clone(true)):null;
   // đèn pin (gói phụ kiện không có → dựng bằng khối): thân nhôm đen, tay cầm cao su, nút đỏ, kính đèn; trục chiếu theo +Z
@@ -2843,6 +2987,7 @@ const BAG=(()=>{const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k))
     const lens=new THREE.Mesh(new THREE.CircleGeometry(.022,20),new THREE.MeshBasicMaterial({color:0x6f6f6f}));lens.position.z=.1082;g.add(lens);
     const L=new THREE.SpotLight(0xfff4dc,0,30,.42,.6,1.3),tg=new THREE.Object3D();L.position.z=.11;tg.position.z=5;g.add(L,tg);L.target=tg;L.visible=false;
     g.traverse(m=>{if(m.isMesh)m.castShadow=true});return {g,L,lens,k:0}})();
+  if(balo)balo.userData.castProp='balo';if(thermos)thermos.userData.castProp='thermos';torch.g.userData.castProp='torch';let jacketOn=null;
   // đèn pha xe đạp: dưới đáy rổ, phía trước phuộc
   const bl=BIKE?(()=>{const g=new THREE.Group();g.position.set(0,-.085,.578);BIKE.fork.add(g);
     const sh=new THREE.Mesh(new THREE.CylinderGeometry(.034,.027,.056,18),new THREE.MeshStandardMaterial({color:0x1b1d21,metalness:.55,roughness:.4}));sh.rotation.x=Math.PI/2;sh.castShadow=true;g.add(sh);
@@ -2866,13 +3011,13 @@ const BAG=(()=>{const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k))
     const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
     for(const s of[-1,1]){const x=s*.088*sc,ty=Math.min(top(x),sy+.06*sc);
       const pts=[V3(x*1.02,sy-.16*sc,surf(x,sy-.16*sc,-1)),V3(x,ty-.03*sc,zc+(surf(x,ty-.03*sc,-1)-zc)*.75),V3(x,ty,zc),V3(x,ty-.03*sc,zc+(surf(x,ty-.03*sc,1)-zc)*.8),
-        V3(x*.98,sy-.09*sc,surf(x*.98,sy-.09*sc,1)),V3(x*1.08,sy-.21*sc,surf(x*1.08,sy-.21*sc,1)),V3(s*.132*sc,sy-.30*sc,surf(s*.132*sc,sy-.30*sc,1)),
-        V3(s*.158*sc,sy-.35*sc,zc),V3(s*.13*sc,sy-.40*sc,surf(s*.13*sc,sy-.40*sc,-1)-fs*.02*sc)];
+        V3(x*.98,sy-.09*sc,surf(x*.98,sy-.09*sc,1)),V3(x*1.08,sy-.21*sc,surf(x*1.08,sy-.21*sc,1)),V3(s*(animeMe?.112:.132)*sc,sy-.30*sc,surf(s*.112*sc,sy-.30*sc,1)-(animeMe?fs*.03*sc:0)),
+        V3(s*(animeMe?.125:.158)*sc,sy-.35*sc,zc),V3(s*(animeMe?.1:.13)*sc,sy-.40*sc,surf(s*.1*sc,sy-.40*sc,-1)-fs*.02*sc)];   // người anime eo thon hơn khung cũ
       const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),64,.013*sc,6,false),strapM);m.scale.set(1,1,1);m.castShadow=true;g.add(m);
       const bk=new THREE.Mesh(new THREE.BoxGeometry(.036*sc,.022*sc,.01*sc),buckM);bk.position.copy(pts[5]).add(V3(0,0,fs*.006*sc));g.add(bk)}   // khoá điều chỉnh trước ngực
     return g}
   const V=new THREE.Vector3();
-  function wear(){const hi=me.levels&&me.levels[0].object;if(!hi||!hi.userData.la)return;const u=hi.userData,fs=WARD?WARD.fs:1,riding=!!(BIKE&&BIKE.riding),rig=!!(RIG&&RIG.la.m.visible);
+  function wear(){if(animeMe&&jacketOn!==ON.jacket)animeMe.setJacket(jacketOn=!!ON.jacket);const hi=me.levels&&me.levels[0].object;if(!hi||!hi.userData.la)return;const u=hi.userData,fs=WARD?WARD.fs:1,riding=!!(BIKE&&BIKE.riding),rig=!!(RIG&&RIG.la.m.visible);
     if(balo){balo.visible=ON.balo;if(ON.balo){const tor=hi.children.find(c=>c.userData.cn==='torso'),tm=tor&&tor.children.find(c=>c.isMesh);
       if(tm&&balo.userData.fitP!==tm.geometry.uuid){tm.geometry.computeBoundingBox();const bb=tm.geometry.boundingBox,back=tor.position.z+(fs>0?bb.min.z:bb.max.z),sc=u.la.position.y/1.464;
         balo.scale.setScalar(sc);balo.rotation.set(0,fs>0?Math.PI:0,0);balo.position.set(0,u.la.position.y-.45*sc,back-fs*.13*sc);balo.userData.fitP=tm.geometry.uuid;
@@ -2931,7 +3076,7 @@ const BAG=(()=>{const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k))
   const panel=document.getElementById('wardrobe'),tabs=panel.querySelector('.ch-tabs');
   const tb=document.createElement('button');tb.dataset.tab='bag';tb.textContent='🎒 Túi đồ';tabs.appendChild(tb);
   const sec=document.createElement('div');sec.className='ch-sec';sec.dataset.sec='bag';sec.hidden=true;
-  const ITEMS=[['balo','🎒 Balo DThU','Đeo sau lưng',!!balo],['thermos','🧴 Bình giữ nhiệt DThU','Cầm tay trái · khi đạp xe để vào rổ xe',!!thermos],['torch','🔦 Đèn pin','Cầm tay phải · tự sáng khi trời chiều tối / ban đêm · đạp xe để vào rổ',true]];
+  const ITEMS=[['balo','🎒 Balo DThU','Đeo sau lưng',!!balo],['thermos','🧴 Bình giữ nhiệt DThU','Cầm tay trái · khi đạp xe để vào rổ xe',!!thermos],['torch','🔦 Đèn pin','Cầm tay phải · tự sáng khi trời chiều tối / ban đêm · đạp xe để vào rổ',true],['jacket','🧥 Áo khoác DThU','Khoác ngoài đồng phục, tắt để cởi ra',true]];
   sec.innerHTML=ITEMS.filter(i=>i[3]).map(([k,n,d])=>`<label class="ch-sw bag-item"><input type="checkbox" data-k="${k}"><span class="ch-tg"></span><span><b>${n}</b><small>${d}</small></span></label>`).join('')+
     `<div class="bag-cards"><b>🎫 Thẻ giữ xe DThU</b> · <span id="bagcount"></span><div class="bag-bar"><i></i></div>
      <small>20 thẻ xe No.0310 rơi rải rác khắp trường (bản đồ nhỏ có chấm vàng). Đi bộ hoặc đạp xe tới gần để nhặt – thẻ được cất vào túi đồ. Nhặt đủ 20 thẻ nhận giấy khen ghi tên bạn. Bấm vào thẻ để xem.</small>
@@ -3049,18 +3194,27 @@ if(window.NNTH_AT){const A=window.NNTH_AT,N='https://nnth.dthu.edu.vn/',REG_U=N+
  setInterval(()=>{const q=BIKE&&BIKE.riding?BIKE.root.position:me.position,lx=q.x-A.x,lz=q.z-A.z;
   const z=walk&&lx>-A.W/2-7&&lx<A.W/2+2&&lz>A.D/2&&lz<A.D/2+7;
   if(z!==inZ){inZ=z;if(!z)p.hidden=true}btn.hidden=!z||!p.hidden},300)}
-const WP=[[1440,560],[1417,601],[1262,850],[1200,690],[1000,700],[975,500],[975,850],[1150,850],[1500,850],[1620,850],[1288,549],[1390,473],[1261,551],[1101,601],[738,888],[647,862]];
+const WP=[[1444,550],[1447,640],[1262,850],[1200,690],[1000,700],[975,500],[975,850],[1150,850],[1500,850],[1620,850],[1288,549],[1390,473],[1261,551],[1101,601],[738,888],[647,862]];
 // Keep students on the walkable ground when a waypoint borders columns or a wall.
 function startStudent(p,w) {
   let x=X(w[0]),z=Z(w[1]);
+  if(w[0]===1444||w[0]===1480){
+    // Avoid spawning a group in the traffic lane opposite A4.
+    const stops=[[30.1,.95],[34.68,-13.65],[34.48,6.76],[34.27,14.51],[33.02,21.43],[34.37,-23.22],[33.73,-7.87],[35.74,19.39]];
+    const place=exitPoint(...stops[startStudent.count++%stops.length]);
+    if(!blocked(place.x,place.z,.39)){p.position.set(place.x,groundY(place.x,place.z),place.z);return}
+  }
   for(let i=0;i<12;i++){
     const u=x+(Math.random()-.5)*8,v=z+(Math.random()-.5)*8;
+    const [a,b]=exitUV(u,v);
+    if(a>13&&a<22&&b>2&&b<33)continue;
     if(!blocked(u,v,.48)&&paving.paved(u*S+1024,v*S+600)){x=u;z=v;break}
   }
   p.position.set(x,groundY(x,z),z);
 }
+startStudent.count=0;
 const npcs=[],shirts=[0xffffff,0xe7eef7,0xcfe3f5,0xf4d6d6,0xe9e2c8,0x2455a8];
-WP.push([1300,790],[1340,740],[1380,690],[1420,640],[1455,590]);   // đại lộ Cổng A -> Khát Vọng (đông sinh viên như ảnh flycam)
+WP.push([1300,790],[1340,740],[1380,690],[1404,675],[1480,570]);   // đại lộ Cổng A -> Khát Vọng (đông sinh viên như ảnh flycam)
 for(let i=0;i<46;i++){const w=WP[i%WP.length],p=student(i%2===0,[0xe2b48c,0xd9a47a,0xf0c8a0][i%3],[0x1d1b1a,0x2a1d14][i%2],i%4===1);void shirts;
   startStudent(p,w);scene.add(p);npcs.push({p,t:null,s:1.1+Math.random()*.6,w:Math.random()*6,wait:0})}
 // sinh viên Khoa Ngoại ngữ (áo FLF xanh – cam): 16 bạn đi lại + 1 nhóm 6 bạn đứng trò chuyện ở sân trong Cổng A
@@ -3088,7 +3242,7 @@ function stepNpc(n,dt){const p=n.p,o=p.position;
   // quầng sáng + vũng sáng trên mặt đất (chỉ hiện ban đêm)
   const gcv=document.createElement('canvas');gcv.width=gcv.height=128;const gk=gcv.getContext('2d'),gg=gk.createRadialGradient(64,64,0,64,64,64);gg.addColorStop(0,'rgba(255,236,190,1)');gg.addColorStop(.25,'rgba(255,210,140,.55)');gg.addColorStop(1,'rgba(255,190,110,0)');gk.fillStyle=gg;gk.fillRect(0,0,128,128);
   const gtx=new THREE.CanvasTexture(gcv);const pos=[],pool2=[];L.forEach(([x,y])=>pos.push(X(x),5.55,Z(y)));
-  [[1262,925],[1520,470],[1307,A1T?653:636],[975,925],[605,925],[1655,925]].forEach(([x,y])=>pos.push(X(x),9,Z(y)));
+  [[1262,925],[1520,470],A1T?[towerA.x*S+1024,towerA.z*S+600]:[1307,636],[975,925],[605,925],[1655,925]].forEach(([x,y])=>pos.push(X(x),9,Z(y)));
   glowPts=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(pos,3)),new THREE.PointsMaterial({map:gtx,size:9,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,opacity:0}));scene.add(glowPts);
   const pd=new THREE.InstancedMesh(new THREE.CircleGeometry(7,24),new THREE.MeshBasicMaterial({map:gtx,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}),L.length);
   L.forEach(([x,y],i)=>{ld.position.set(X(x),.255,Z(y));ld.rotation.set(-Math.PI/2,0,0);ld.updateMatrix();pd.setMatrixAt(i,ld.matrix)});pd.renderOrder=2;scene.add(pd);poolLight=pd.material}
@@ -3111,6 +3265,7 @@ addEventListener('keydown',e=>{
 addEventListener('blur',()=>{for(const key of Object.keys(keys))delete keys[key]});
 const wb=document.getElementById('walk'),jz=document.getElementById('joy'),jk=jz.firstElementChild;
 function setWalk(on,noTween,fromGate=false,stamp=null){
+  camera.near=on?.115:.35;camera.updateProjectionMatrix();
   if(on||!noTween)useLens(46);
   releaseControls();dest=null;dmk.visible=false;camRestore();
   playerView=0;lookPointer=null;controls.enabled=true;labelView();controls.enablePan=!on;
@@ -3129,7 +3284,9 @@ function setWalk(on,noTween,fromGate=false,stamp=null){
      const point=start.entry||start,[ci,cj]=ncell(point.x,point.z),spot=nearestFree(ci,cj,90);
      if(spot){const q=nworld(spot[0],spot[1]);px=q.x;pz=q.z}
    }
-   stopTour();const gy=walkY(px,pz,0);me.position.set(px,gy,pz);JB.gt=JB.g=gy;JB.y=JB.v=0;me.rotation.y=Math.PI+yaw;controls.target.set(px,gy+1.5,pz);camera.position.set(px+9*Math.sin(yaw),gy+4.5,pz+9*Math.cos(yaw));tw=null}
+   stopTour();const gy=walkY(px,pz,0);me.position.set(px,gy,pz);JB.gt=JB.g=gy;JB.y=JB.v=0;me.rotation.y=Math.PI+yaw;controls.target.set(px,gy+1.5,pz);const covered=insideNX(px,pz,.2)||Object.hasOwn(parkingAngles,viewName)&&!fromGate;
+   const arm=covered?4.28:9;
+   camera.position.set(px+arm*Math.sin(yaw),gy+(covered?2.15:4.5),pz+arm*Math.cos(yaw));tw=null}
 
   else if(!noTween){viewName='over';walkPreset=null;unselect();const[p,t]=V.over;tw={p:new THREE.Vector3(...p),t:new THREE.Vector3(...t)}}}
 // A player-triggered walk, using normal movement, collision, pause and cancel.
@@ -3142,6 +3299,20 @@ const promenadeAngles=[
   [-17,62,2],[-14,25,1],[-13.6,1,1]
 ];
 function promenadeLook(){
+  if(nav?.street){
+    const [,v]=exitUV(me.position.x,me.position.z);
+    const ease=THREE.MathUtils.smoothstep;
+    if(nav.street==='254'){
+      const d=nav.total-navRemain();
+      firstYaw=(55+45*ease(d,10.5,16.2)+48*ease(d,16.5,23)+7*ease(d,26,37))*R;
+      firstPitch=(.7-12*Math.exp(-((d-12.1)**2)/3)+3*ease(d,17,25))*R;
+    }else{
+      const glance=Math.exp(-((v-17.06)**2)/2.92);
+      firstYaw=(-43.26+14.81*ease(v,10.7,13.54)+38*glance-15.64*ease(v,18.5,23))*R;
+      firstPitch=(5.19-9.54*ease(v,10.7,13.54)-22*glance+9*ease(v,18.5,23))*R;
+    }
+    return;
+  }
   const x=me.position.x;
   let i=1;
   while(i<promenadeAngles.length-1&&x>promenadeAngles[i][0])i++;
@@ -3152,17 +3323,29 @@ function promenadeLook(){
 }
 function startPromenade(){
   const r=REG.find(p=>p.n==='Cổng B');
-  const pts=[{x:me.position.x,z:me.position.z},{x:-16.3,z:78.33},r.entry];
+  const pts=[{x:me.position.x,z:me.position.z},{x:-16.3,z:78.33},r.entry,{x:r.entry.x,z:Z(925)+3.25}];
   nav={r,pts,i:1,stuck:0,retry:0,promenade:true,from:'Sân Futsal',freeLook:reducedView.matches};
   nav.total=navRemain();dest=null;card.hidden=true;drawRoute();navLabel(true);
   playerView=2;controls.enabled=false;lookPointer=null;labelView();
   firstYaw=Math.PI/2;firstPitch=0;
   if(!nav.freeLook)promenadeLook();
 }
+function startExit(id){
+  const street=id==='ra4san'?'254':'268';
+  const path=street==='254'?[[7.9,10],[13.8,9.9],[16.44,10.32],[17.12,6.4],[19.92,6.4],[20.5,-1],[19.8,-11.7]]:[[16.32,15],[16.28,26],[16.3,32.3],[16.25,35]];
+  const pts=[{x:me.position.x,z:me.position.z},...path.map(([u,v])=>exitPoint(u,v))];
+  const r={n:street==='254'?'Hồ Con Rùa':'Cuối hàng cau A4',entry:pts.at(-1)};
+  nav={r,pts,i:1,stuck:0,retry:0,promenade:true,street,from:'A4',freeLook:reducedView.matches};
+  nav.total=navRemain();dest=null;card.hidden=true;drawRoute();navLabel(true);
+  playerView=2;controls.enabled=false;lookPointer=null;labelView();
+  firstYaw=(street==='254'?55:-35)*R;firstPitch=0;
+  if(!nav.freeLook)promenadeLook();
+}
 wb.onclick=()=>{
+  const street=!walk&&!sel&&walkPreset&&['ra4san','ra4phai'].includes(viewName)?viewName:null;
   const tour=!walk&&viewName==='condao'&&!sel&&walkPreset;
   setWalk(!walk);unselect();
-  if(tour)startPromenade();
+  if(tour)startPromenade();else if(street)startExit(street);
 };
 
 document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{if(walk)setWalk(false,true);if(b.dataset.v==='caheo')controls.minDistance=3}));
@@ -3236,7 +3419,7 @@ function stepWalk(dt){
   const now=performance.now();smoothJoy(dt);
   {const cp=camera.position;for(const n of npcs){const q=n.p.position,dx=q.x-cp.x,dz=q.z-cp.z,d2=dx*dx+dz*dz;n._a=(n._a||0)+dt; // [perf] NPC: gần mỗi khung · tầm trung ~15 Hz · xa ~5 Hz (dt cộng dồn nên tốc độ đi không đổi)
     const iv=d2<3600?0:d2<14400?.033:.1;if(n._a<iv)continue;const ndt=Math.min(.25,n._a);n._a=0;stepNpc(n,ndt)}}stepPlayers(now/1000);BAG.step(dt);
-  if(BIKE&&!BIKE.riding)bikeIdle(dt);if(!walk)return;if(PK.on){PK.step(dt);return}
+  if(BIKE&&!BIKE.riding)bikeIdle(dt);if(BD.on){BD.step(Math.min(.05,dt));return}if(!walk)return;if(PK.on){PK.step(dt);return}
   if(play.blocked()||nav?.paused)return;
   // Keep collision steps short during dropped frames. NPCs and the HUD update only once.
   const steps=Math.ceil(dt/.0334);
@@ -3255,7 +3438,7 @@ function stepOnFoot(dt){
   else if(dest){const dx=dest.x-o.x,dz=dest.z-o.z;if(Math.hypot(dx,dz)<.5)dest=null;else{mx=dx;mz=dz;mag=1}}
   dmk.visible=!!dest;if(dest)dmk.position.set(dest.x,.15,dest.z);
   let sp=0;
-  if(mag>.05){const ml=Math.hypot(mx,mz),run=runOn||keys.ShiftLeft||keys.ShiftRight||((joy.x||joy.y)&&mag>.9);const targetSpeed=(nav?.promenade?(keys.ShiftLeft||keys.ShiftRight||runOn?4.7:1.3+1.53*THREE.MathUtils.smoothstep(o.x,-38,-29)):run?10.5:nav?7:4.7)*mag;
+  if(mag>.05){const ml=Math.hypot(mx,mz),run=runOn||keys.ShiftLeft||keys.ShiftRight||((joy.x||joy.y)&&mag>.9);const targetSpeed=(nav?.street&&!run?1.78:nav?.promenade?(keys.ShiftLeft||keys.ShiftRight||runOn?4.7:1.3+1.53*THREE.MathUtils.smoothstep(o.x,-38,-29)):run?10.5:nav?7:4.7)*mag;
     stride+=(targetSpeed-stride)*(1-Math.exp(-dt*16));
     sp=Math.min(stride,nav||dest?ml/dt:Infinity);
     o.x+=mx/ml*sp*dt;o.z+=mz/ml*sp*dt;
@@ -3290,7 +3473,7 @@ const vnT=flagTex(),dtT=schoolFlagTex();
 function flag(x,z,h,tex,w=3.3,y0=0){mesh(new THREE.CylinderGeometry(.07,.1,h,8),MC(0xd8dce0),x,y0+h/2,z);mesh(new THREE.SphereGeometry(.14,8,6),MC(0xf2c21a),x,y0+h+.08,z);
   const g=new THREE.PlaneGeometry(w,w*.66,16,6);g.translate(w/2,0,0);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:tex,side:THREE.DoubleSide,roughness:.8}));m.position.set(x,y0+h-w*.36,z);m.castShadow=true;scene.add(m);
   flags.push({m,base:g.attributes.position.array.slice(),w,ph:Math.random()*6})}
-flag(X(1307),Z(A1T?653:636),8.95,vnT,5.58,15.72);
+flag(A1T?towerA.x:X(1307),A1T?towerA.z:Z(636),8.95,vnT,5.58,15.72);
 flags.at(-1).m.rotation.y=-2.68;
 flags.at(-1).m.material.emissiveMap=vnT;
 flags.at(-1).m.material.emissive.setHex(0x796b60);   // cờ đặt chính giữa mái đen của tháp tròn A1
@@ -3303,20 +3486,23 @@ function setTime(h){
   hour=h;
   const minutes=Math.round(h*60);
   to.value=`${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`;
+  animeLook.beforeLighting();
   const {elevation,daylight}=lightCampus(h,sky,scene,sun,hemi,renderer);
+  animeLook.apply(h);
   setRiverTime(h,daylight);
   courtyardFill.intensity=daylight*THREE.MathUtils.smoothstep(elevation,.18,.75)*1.07;
   SUN_EL=elevation;
   sunOffset.copy(sun.position);
   sun.position.add(sun.target.position);
   renderer.shadowMap.needsUpdate=true;
+  updateFinish(daylight);
   const dark=1-daylight;
   const lit=THREE.MathUtils.smoothstep(dark,.16,.75);
   stars.material.opacity=dark*.82;
   stars.visible=dark>.03;
   winMats.forEach(m=>m.emissiveIntensity=lit*1.55);
   if(lampMat)lampMat.emissiveIntensity=.35+lit*4;
-  if(FLOOD)FLOOD(lit,daylight);
+  if(FLOOD)FLOOD(lit,daylight);FUTSAL?.hall?.setNight(Math.max(0,Math.min(1,lit)));
   if(glowPts){glowPts.visible=lit>.01;glowPts.material.opacity=lit*.74}
   if(poolLight)poolLight.opacity=lit*.64;
   guardLamp.emissiveIntensity=.15+lit*3.2;
@@ -3341,6 +3527,7 @@ function select(r,fly){walkPreset=null;sel=r;const cat=CAT[r.cat]||CAT.khac;docu
   document.getElementById('cd').innerHTML=(r.d?`<div>${r.d}</div>`:'')+(r.f.length?'<ul>'+r.f.map(x=>`<li>${x}</li>`).join('')+'</ul>':'')+
    (!r.d&&!r.f.length?'<div><b>Công năng:</b> chưa có dữ liệu đã xác minh.</div>':'')+
    (r.ok?'<div class="note">✔ Mô tả theo tài liệu/ảnh tham chiếu của dự án.</div>':'<div class="note">⚠ Vị trí và hướng theo sơ đồ chỉ dẫn 2026. Số tầng, chiều cao, mái là dựng hình giả định, chưa xác minh.</div>');
+  document.getElementById('cplay').hidden=r.n!=='Sân Futsal';
   card.hidden=false;const rad=radius(r)+3;selRing.scale.set(rad,rad,1);selRing.position.set(r.x,.3,r.z);selRing.visible=selPin.visible=true;selPin.userData.y=r.h+(r.obj?10:6);selPin.position.set(r.x,selPin.userData.y,r.z);
   dirEl.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.dataset.n===r.n));if(fly)flyTo(r)}
 function unselect(){sel=null;card.hidden=true;selRing.visible=selPin.visible=false;dirEl.querySelectorAll('a.on').forEach(a=>a.classList.remove('on'))}
@@ -3483,7 +3670,7 @@ const dirb=document.getElementById('dirb');
 const about=document.getElementById('about');document.getElementById('aboutb').onclick=()=>about.hidden=false;document.getElementById('ax').onclick=()=>about.hidden=true;about.onclick=e=>{if(e.target===about)about.hidden=true};
 function pick(e){nd.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(nd,camera);const h=ray.intersectObjects(pickables,true)[0];if(!h)return null;
   let o=h.object;while(o&&!o.userData.reg)o=o.parent;return o?o.userData.reg:null}
-cv.addEventListener('pointerup',e=>{if(!tapEvents.has(e)||PK.on||play.blocked()||gesture.dismissed)return;
+cv.addEventListener('pointerup',e=>{if(!tapEvents.has(e)||PK.on||BD.on||play.blocked()||gesture.dismissed)return;
   if(walk&&play.touchPress(e,camera,ray,nd))return;
   const r=pick(e);if(r){stopTour();select(r,!walk)}else if(walk&&!BIKE?.riding){nd.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(nd,camera);if(ray.ray.intersectPlane(gp,hit)){if(nav)navClear();JB.sit=false;
   if(Math.hypot(me.position.x-hit.x,me.position.z-hit.z)>12&&JB.gt<.55){
@@ -3593,7 +3780,7 @@ function bakeMap(){
   }
   ctx.strokeStyle='#b0bab5';ctx.lineWidth=3.8;ctx.beginPath();
   for(const [i,[x,y]] of cloisterPlan.entries())ctx[i?'lineTo':'moveTo'](X(x),Z(y));
-  ctx.stroke();ctx.fillStyle='#d6dcd9';ctx.beginPath();ctx.arc(X(cloisterPlan[1][0]),Z(cloisterPlan[1][1]),2.69,0,2*Math.PI);ctx.fill();
+  ctx.stroke();ctx.fillStyle='#d6dcd9';ctx.beginPath();ctx.arc(X(cloisterPlan[1][0]),Z(cloisterPlan[1][1]),newA4?2.045:2.69,0,2*Math.PI);ctx.fill();
   ctx.strokeStyle='#e2e4d267';ctx.lineWidth=.55;
   for(const o of B){
     ctx.save();ctx.translate(X(o.x),Z(o.y));ctx.rotate((o.a||0)*R);
@@ -3768,6 +3955,7 @@ let updateFpsDisplay=()=>{};
     setShadow(Math.min(p.sh,limit.sh));
     renderer.setPixelRatio(automatic?Math.max(minimum,Math.min(pr,renderer.getPixelRatio())):pr);
     CH_LODS.forEach(l=>{if(l.levels[1])l.levels[1].distance=Math.min(p.lod,limit.lod)});
+    animeQuality=q==='low'?'low':q==='med'?'medium':'high';animeCast?.setQuality(animeQuality);animeLook.setQuality(animeQuality);
     camera.far=Math.min(p.far,limit.far);
     camera.updateProjectionMatrix();
   }
@@ -3847,16 +4035,17 @@ let updateFpsDisplay=()=>{};
   };
   applyGfx();applySens();applyVol();ui();
   window.__settings=ST;})();
-// The offline edition opens in front of H1.
+// Start above the pitch looking toward H1 unless a specific view was requested.
 {
   const route=new URLSearchParams(location.search).get('view');
-  const initial=Object.hasOwn(V,route)?route:window.campusFiles?'letraobang':'daya1';
+  const initial=Object.hasOwn(V,route)?route:'h1nguoc';
   prepareView(initial);
   const [position,target]=V[initial];
   camera.position.set(...position);
   controls.target.set(...target);
   framePreset(initial,camera.position,controls.target);
   controls.update();
+  if(Object.hasOwn(pitchViews,initial)||Object.hasOwn(parkingAngles,initial)||route&&Object.hasOwn(V,route))setLabels(false);
 }
 const clk=new THREE.Clock();let first=true;
 // ===== T04: quản lý nhãn – cỡ chữ theo pixel, ưu tiên, che khuất, tránh chồng nhau và tránh HUD =====
@@ -3990,6 +4179,43 @@ function applyPlayerView(){if(!walk||playerView!==2)return;const {p,dir}=playerW
  scene.traverse(o=>{if(o.name==='DThU_Pedestrian_Paving'&&o.material)look(o.material,{s:.08,lo:[.7,.7,.679],hi:[1.05,1.05,1.071],bs:1.5,bk:.03});
    if(o.parent&&o.parent.name==='roadPaint'&&o.material)look(o.material,{s:.07,lo:[.75,.75,.728],hi:[1.05,1.05,1.071]})});
  console.log('[blend look]',cnt)}
+buildingFinish(scene,reflectionMap);
+groundContact(scene,gr.material,colliders,MOBILE);
+const updateRange=ranges(scene,MOBILE);
+// On the ground at A4 these two distant groups sit behind the opaque
+// facades of A and A1. Restore the original state before the next pass.
+const screened=[scene.getObjectByName('DThU_RearA'),REG.find(r=>r.n==='TT Ngoại ngữ - Tin học')?.obj].filter(Boolean);
+const hiddenAtA4=[];
+// Backlit sky in the morning footage. The base light settings are refreshed by
+// bSun and apply before this blend, with no accumulation on consecutive frames.
+const cloudHorizon=new THREE.Color(0xfffdf0),cloudTop=new THREE.Color(0x7593ac),overcast=new THREE.Color(0xdce6ef);
+function exitDaylight(){
+ const {smoothstep,lerp}=THREE.MathUtils;
+ const [u,v]=exitUV(camera.position.x,camera.position.z);
+ const a=Math.max((1-smoothstep(Math.abs(u-18),6,18))*(1-smoothstep(Math.abs(v-21),12,24)),
+    (1-smoothstep(Math.abs(u+3),16,25))*(1-smoothstep(Math.abs(v-10),5,13)),
+    (1-smoothstep(Math.abs(u-35),8,16))*(1-smoothstep(Math.abs(v+10),14,27)))*
+   (1-smoothstep(camera.position.y,4,16))*smoothstep(SUN_EL,.25,.77);
+ if(a<.001)return;
+ const m=sky.material.uniforms;
+ m.horizon.value.lerp(cloudHorizon,.97*a);
+ m.zenith.value.lerp(cloudTop,.84*a);
+ if(scene.fog){
+  scene.fog.near=lerp(scene.fog.near,1,a);
+  scene.fog.far=lerp(scene.fog.far,169,a);
+  scene.fog.color.lerp(overcast,.81*a)
+ }
+ hemi.intensity=lerp(hemi.intensity,2.238,a);
+ sun.intensity=lerp(sun.intensity,1.14,a);
+ courtyardFill.intensity=lerp(courtyardFill.intensity,.69,a);
+ renderer.toneMappingExposure=lerp(renderer.toneMappingExposure,1.095,a);
+}
+function occludeFromStreet(){
+ const [u,v]=exitUV(camera.position.x,camera.position.z);
+ if(camera.position.y<3.8&&u>11&&u<38&&v>-4&&v<35){
+   for(const g of screened)if(g.visible){g.visible=false;hiddenAtA4.push(g)}
+ }
+}
 
 // ===== MINIGAME SÚT PHẠT (sân bóng 11 người) – 5 lượt, mỗi bàn 100 điểm, ≥ 3 bàn nhận giấy chứng nhận "Thể lực tốt" =====
 // Toạ độ theo hệ của sân (fg): khung thành phía đông, vạch cầu môn x = 33,4; hai cột z = ±2,93; xà ngang cao 2,13; chấm phạt đền x = 24,7.
@@ -4137,7 +4363,7 @@ const PK=(()=>{if(!SANBONG)return{on:false,step(){},idle(){}};
     $r('.pk-g').textContent=g+'/5';$r('.pk-p').textContent=g*100;$r('.pk-certb').hidden=!win;
     res.classList.remove('play');void res.offsetWidth;res.classList.add('play');res.hidden=false;if(win){sfx('win');conf()}else sfx('lose')}
   $r('.pk-replay').onclick=()=>{res.hidden=true;stopConf();st.turn=0;st.goals=0;st.res=[];resetTurn();camPose()};
-  $r('.pk-exit').onclick=exit;$r('.pk-certb').onclick=()=>pkCert(true);
+  $r('.pk-exit').onclick=exit;$r('.pk-certb').onclick=()=>{cbx.querySelector('h3').textContent='🏅 Giấy chứng nhận “Thể lực tốt” – minigame sút phạt';pkCert(true)};
   // ---- pháo giấy xanh – vàng
   const cc=$r('.pk-conf');let confRAF=0;
   function conf(){const k=cc.getContext('2d'),W=cc.width=innerWidth,H=cc.height=innerHeight,cols=['#ffd23f','#ffb000','#2ec5ff','#1e6bff','#ffe680','#00e0d0'];
@@ -4182,7 +4408,28 @@ const PK=(()=>{if(!SANBONG)return{on:false,step(){},idle(){}};
   let idleT=0;function idle(){if(st.on)return;const now=performance.now();if(now-idleT<200)return;idleT=now;
     let near=false;if(walk&&!(BIKE&&BIKE.riding)){const l=fg.worldToLocal(me.position.clone());near=Math.hypot(l.x-SPOT.x,l.z-SPOT.z)<3.2}
     if(startB.hidden===near)startB.hidden=!near}
-  return{get on(){return st.on},step,idle,start,exit}})();
+  return{get on(){return st.on},step,idle,start,exit,tags,music:pkMusic,sfx,cert(title){cbx.querySelector('h3').textContent=title;pkCert(true)}}})();
+// ===== MINIGAME CẦU LÔNG trong Sân Futsal (js/badminton.js) – dùng chung nhạc, âm thanh, ẩn nhãn và giấy chứng nhận với minigame sút phạt =====
+// tiếng cầu, vợt, lưới tổng hợp bằng Web Audio (không dùng file ngoài)
+const bdSfx=(()=>{let noise=null;const V={hit:[1500,.05,.5,240],smash:[1100,.09,.9,150],drop:[2100,.035,.28,330],serve:[1700,.045,.4,260],net:[620,.13,.35,95]};
+  return n=>{if(n==='win'||n==='lose')return PK.sfx?.(n);if(n==='cheer')return PK.sfx?.('goal');if(!sndOn)return;const A=audGraph();if(!A)return;const c=A.ctx,t=c.currentTime;if(c.state==='suspended')c.resume().catch(()=>{});
+    const out=c.createGain();out.connect(c.destination);if(A.dst)out.connect(A.dst);
+    const tone=(f0,f1,a,d,at=0)=>{const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(f0,t+at);o.frequency.exponentialRampToValueAtTime(f1,t+at+d);g.gain.setValueAtTime(a,t+at);g.gain.exponentialRampToValueAtTime(.001,t+at+d);o.connect(g);g.connect(out);o.start(t+at);o.stop(t+at+d+.02)};
+    if(n==='point'){tone(660,660,.22,.12);tone(990,990,.22,.18,.11);return}
+    const v=V[n];if(!v)return;if(!noise){noise=c.createBuffer(1,c.sampleRate*.25,c.sampleRate);const b=noise.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=Math.random()*2-1}
+    const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=noise;f.type='bandpass';f.frequency.value=v[0];f.Q.value=1.1;g.gain.setValueAtTime(v[2],t);g.gain.exponentialRampToValueAtTime(.001,t+v[1]);s.connect(f);f.connect(g);g.connect(out);s.start(t);s.stop(t+v[1]+.02);tone(v[3],v[3]*.6,v[2]*.5,v[1]*1.4)}})();
+let bdRival=null,bdAnime=null,bdView=0; // góc nhìn trước khi vào trận, trả lại khi thoát
+const BD=FUTSAL?.hall?createBadminton({THREE,scene,camera,controls,renderer,hall:FUTSAL.g,me,limbs,mobile:MOBILE,
+  makeOpponent:()=>bdRival=person(0xe84826,0x192d53,0xe2b48c,0x211d1c,false),isWalking:()=>walk&&!(BIKE&&BIKE.riding),enterWalk:()=>setWalk(true,true),
+  dismount(){FUTSAL.inn.visible=true;if(BIKE&&BIKE.riding)bikeDismount();if(nav)navClear();dest=null;dmk.visible=false;tw=null;JB.sit=false;JB.sitT=JB.y=JB.v=0;if(JB.rig){rigOn(false);JB.rig=false}bdView=playerView;playerView=0;labelView()},
+  restoreView(){playerView=bdView;labelView()},
+  isBusy:()=>PK.on||play.blocked()||!document.getElementById('pk-cert').hidden,hideTags:v=>PK.tags?.(v),playSfx:bdSfx,music:v=>PK.music?.(v),
+  openCertificate:()=>PK.cert?.('🏅 Chứng nhận – vô địch cầu lông'),soundOn:()=>sndOn,
+  toggleSound(){window.setSound(!sndOn);if(sndOn&&BD.on)PK.music?.(true)},
+  storage(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}}):{on:false,step(){},idle(){},start(){},exit(){}};
+// Vào thẳng sân từ thẻ công trình: đặt người chơi ở cuối sân trước, để khi thoát vẫn đứng trong nhà thi đấu
+function playBadminton(){if(BD.on||PK.on||!FUTSAL?.hall)return;unselect();if(!walk)setWalk(true,true);tw=null;const at=(x,y,z)=>FUTSAL.g.localToWorld(new THREE.Vector3(x,y,z));me.position.copy(at(-1.2,.15,4.3));camera.position.copy(at(3,2.7,4.3));controls.target.copy(at(-1.2,1.35,4.3));BD.start()}
+document.getElementById('cplay').onclick=playBadminton;
 
 const updatePostmarks=placePresses(scene,colliders,groundY,landscape.trees,X,Z);
 NG.blk=null;
@@ -4218,6 +4465,13 @@ document.addEventListener('visibilitychange',()=>{
   lastFrame=nextFrame=0;
   perf.elapsed=perf.frames=0;
 });
+// ===== Gắn lớp hiển thị anime lên khung nhân vật cũ (js/anime-cast.js): khung cũ vẫn điều khiển đi, xe đạp, cầu lông, sút phạt =====
+{const src=await animeSource;if(src)try{
+  animeCast=await loadCast({THREE,gltf:src.gltf,textures:src.maps,mobile:MOBILE,quality:animeQuality});
+  const add=(p,i,chat)=>{const u=p.userData;animeCast.attach(p,{fem:u.fem??(i<46?i%2===0:i<62?(i-46)%3!==0:i%2===0),skin:u.skin,hair:u.hair,style:(i>>1)%3,outfit:i<46?'school':'flf',seed:101+i,chat})};
+  animeMe=animeCast.attach(me,{fem:me.userData.fem??PGEN==='f',hero:true,skin:me.userData.skin,hair:me.userData.hair,outfit:WARD?.cur||'school',style:0,seed:90});
+  animeMe.state=animeState;npcs.forEach((n,i)=>add(n.p,i,false));chat.forEach((p,i)=>add(p,npcs.length+i,true));
+}catch(e){console.warn('Dùng lại sinh viên cũ',e);try{animeCast?.dispose({sources:true})}catch(_){}animeCast=animeMe=null}}
 renderer.setAnimationLoop(now=>{
   if(document.hidden)return;
   const cap=window.__gfx?.cap;
@@ -4241,9 +4495,13 @@ renderer.setAnimationLoop(now=>{
   sky.material.uniforms.seconds.value=t;
   if(t-sceneEffectsTime>=1/24){
     sceneEffectsTime=t;
+    streetExit.update(camera);
+    gatePlot.userData.setLeaves(camera);sideCourt[0].userData.setLeaves(camera);
+    updateA4(walk?me.position:null);
     if(TPOND.detail(camera,window.__gfx.low))TPOND.update(t);
     stepFlags(t);
     rowPlan.ripples(t,camera);
+    if(FUTSAL&&Math.hypot(camera.position.x-FUTSAL.g.position.x,camera.position.z-FUTSAL.g.position.z)<90){FUTSAL.facade?.update(t);if(FUTSAL.inn?.visible)FUTSAL.hall?.update(t)}
   }
   if(sel){selRing.material.opacity=.55+Math.sin(t*3)*.35;selPin.position.y=selPin.userData.y+Math.sin(t*2.5)*.8;selPin.rotation.y=t}
   chat.forEach((p,i)=>{const u=p.userData;u.ra.rotation.x=-.25+Math.sin(t*1.7+i*1.3)*.3;u.la.rotation.x=Math.sin(t*1.1+i)*.08;p.rotation.z=Math.sin(t*.9+i)*.015});
@@ -4251,7 +4509,7 @@ renderer.setAnimationLoop(now=>{
   camRestore();
   stepWalk(fdt);
   if(nav?.promenade&&!nav.freeLook&&playerView===2&&!lookPointer)promenadeLook();
-  PK.idle();
+  PK.idle();if(!BD.on)BD.idle();
   // Gently follow a route after a turn, unless the player took over the view.
   if(nav&&!nav.bike&&!nav.paused&&!play.blocked()&&playerView===0&&!gesture.points.size&&
      !reducedView.matches&&performance.now()-gestureEndT>1800){
@@ -4264,9 +4522,15 @@ renderer.setAnimationLoop(now=>{
     camera.position.x=p.x+dx*Math.cos(angle)+dz*Math.sin(angle);
     camera.position.z=p.z+dz*Math.cos(angle)-dx*Math.sin(angle);
   }
-  controls.enabled=!(walk&&playerView===2)&&!PK.on;
-  if(controls.enabled){controls.update(fdt);if(!walk&&camera.position.y<.72)camera.position.y=.72;camClip()}
-  applyPlayerView();
+  controls.enabled=!(walk&&playerView===2)&&!PK.on&&!BD.on;
+  if(controls.enabled){controls.update(fdt);
+    if(walk&&insideNX(me.position.x,me.position.z,.42)){
+     // The original 9 m boom reached above the trusses. Constrain the line
+     // of sight below the ties but retain orbit, zoom and wall ray tests.
+     camera.position.y=Math.min(2.423,camera.position.y)
+    }
+    if(!walk&&camera.position.y<.72)camera.position.y=.72;camClip()}
+  if(!BD.on)applyPlayerView();
   // Small bank visible in the close aerial reference. Ease out of it
   // as the user orbits away from this specific camera position.
   if(!walk&&viewName==='kvdrone'&&controls.enabled){
@@ -4274,9 +4538,15 @@ renderer.setAnimationLoop(now=>{
     const r=Math.hypot(camera.position.x-x,camera.position.y-y,camera.position.z-z);
     camera.rotateZ(.02*(1-THREE.MathUtils.smoothstep(r,4,32)));
   }
+  animeLook.beforeLighting();
   bSun(camera.position,hemi,sun,courtyardFill,renderer,hour,THREE.MathUtils.smoothstep(SUN_EL,-.18,.32),SUN_EL,sky,scene);
-  landscape.update(camera,t);if(Math.abs(camera.position.x-5)<39&&Math.abs(camera.position.z+19)<39)westPool(t);
-  updatePostmarks(camera,t,walk&&!PK.on,SUN_EL<.08,play.got,window.__gfx.low);
+  animeLook.apply(hour);exitDaylight();
+  for(const m of distantTrees){
+    const s=m.boundingSphere;
+    m.visible=!scene.fog||camera.position.distanceToSquared(s.center)<(s.radius+scene.fog.far+12)**2;
+  }
+  landscape.update(camera,t);updateRange(camera);if(Math.abs(camera.position.x-5)<39&&Math.abs(camera.position.z+19)<39)westPool(t);
+  updatePostmarks(camera,t,walk&&!PK.on&&!BD.on,SUN_EL<.08,play.got,window.__gfx.low);
   play.refresh(t);
   updateFence(camera);
   if(t-lightTime>=.18||renderer.shadowMap.needsUpdate){updateNearbyLights();lightTime=t}
@@ -4288,14 +4558,36 @@ renderer.setAnimationLoop(now=>{
     const close = camera.position.y<6 && distance<55;
     if(close){
       lightPosition.copy(camera.position).lerp(controls.target,Math.min(.5,10/Math.max(1,distance)));
-      focusShadows(lightPosition,camera.position.x<-5&&camera.position.x>-55&&Math.abs(camera.position.z-6)<78?29:43);
-    }else focusShadows(controls.target,distance>180?365:distance>65?145:76);
+      focusShadows(lightPosition,camera.position.x<-5&&camera.position.x>-55&&Math.abs(camera.position.z-6)<78?27:35);
+    }else focusShadows(controls.target,distance>180?365:distance>65?(camera.position.y>34?110:145):76);
     renderer.shadowMap.needsUpdate=true;
     shadowTime=t;
   }
+  if(animeMe){
+    animeState.riding=!!BIKE?.riding;animeState.sitT=JB.sitT<.004?0:JB.sitT;animeState.airborne=JB.y>0;animeState.vy=JB.v;animeState.badminton=!!BD.on;animeState.penalty=!!PK.on;
+    // Đối thủ cầu lông: gắn nhân vật anime lúc vào trận đầu, mặc đồng phục khác người chơi
+    if(BD.on&&bdRival){if(!bdAnime){bdAnime=animeCast.attach(bdRival,{fem:false,hero:true,skin:0xe2b48c,hair:0x211d1c,style:1,seed:7});bdAnime.state={badminton:true}}
+      const o=WARD?.cur==='youth'?'association':'youth';if(bdAnime.outfit!==o)bdAnime.setOutfit(o)}
+    animeFrame.night=1-THREE.MathUtils.smoothstep(SUN_EL,-.12,.25);animeCast.update(fdt,camera,animeFrame)}
   const playerVisibleBefore=me.visible;
   if(walk&&playerView===2)me.visible=false;
-  renderer.render(scene,camera);
+  occludeFromStreet();
+  parkingHall.userData.lightIn(camera,SUN_EL,sky);
+  // At altitude less skylight bounce reaches roof faces than the shaded ground.
+  // Limit the correction to daylight and restore light state even after a failed frame.
+  const overhead=THREE.MathUtils.smoothstep(camera.position.y,14,49)*THREE.MathUtils.smoothstep(SUN_EL,.28,.72);
+  const direct=sun.intensity,diffuse=hemi.intensity,bounce=courtyardFill.intensity;
+  sun.intensity*=1+.405*overhead;
+  hemi.intensity*=1-.35*overhead;
+  courtyardFill.intensity*=1-.36*overhead;
+  try{renderer.render(scene,camera)}
+  finally{
+    sun.intensity=direct;hemi.intensity=diffuse;courtyardFill.intensity=bounce;
+    parkingHall.userData.lightOut(camera,sky)
+  }
+  animeLook.afterRender(dt);
+  for(const g of hiddenAtA4)g.visible=true;
+  hiddenAtA4.length=0;
   me.visible=playerVisibleBefore;
   window.__dthuPhoneEngine.render();
   if(!document.body.classList.contains('clean'))drawMini();

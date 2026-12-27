@@ -1,0 +1,14 @@
+﻿ĐẠI HỌC ĐỒNG THÁP  •  H1 NHÌN TỪ SÂN TRƯỚC
+
+1. Chọn Extract All hoặc Giải nén tất cả. Mở thư mục DThU-H1.
+2. Windows cần Python 3.8 trở lên. Bấm đúp Chay-game.cmd. Trên macOS hoặc Linux, chạy python3 start.py từ thư mục này.
+3. Giữ cửa sổ máy chủ mở. Nếu trình duyệt không tự bật, dùng địa chỉ hiện trên màn hình.
+4. Đọc điều khoản lúc vào. Trình duyệt cần WebGL 2. Mở trực tiếp index.html sẽ không nạp được các mô hình.
+5. Chọn Địa điểm để đổi camera. Khám phá để đi bộ. WASD để đi, kéo chuột để xoay, V đổi góc, Esc thoát đi bộ.
+
+Góc mặc định h1nguoc nhìn ngang qua mái H1 từ phía sảnh. Dùng tỉ lệ cửa sổ 1275 × 621 để so với khung hình mới.
+h1san mở rộng góc từ phía hồ. flyh1 quay về ảnh chụp trên khán đài của bản trước.
+Có thể chạy python start.py --view flyh1 hoặc python start.py --view nxin.
+Cổng 3000 đã có người dùng thì chạy python start.py --port 8080. Nhấn Ctrl+C để đóng.
+
+Gói này giữ toàn bộ mã chạy, nhân vật, âm thanh, mô hình và texture. Tài liệu đối chiếu và nguồn Blender được tách riêng để giảm dung lượng tải.

@@ -1,7 +1,10 @@
-import {asphalt,sidewalk,outer,court,islands} from './paving-data.js';
+import {inExit,isDrive,trimStreet,roadRing,point,bounds,roundTowerApron,towerBase,towerRadius} from './exit-plan.js';
+import {asphalt as rawRoad,sidewalk as rawWalk,outer,court,islands} from './paving-data.js';
 import {instances,randomSource,canvasMap} from './garden-utils.js';
 
 export function buildPaving({THREE:T,scene,rowPlan,ROADS,RFLAT,RD,S,X,Z,MOBILE,style}) {
+  const asphalt=roundTowerApron(rawRoad),sidewalk=roundTowerApron(rawWalk);
+  const tower=point(...towerBase);
   const random=randomSource(50211), root=new T.Group();
   root.name='Đường và vỉa hè';
   scene.add(root);
@@ -32,8 +35,9 @@ export function buildPaving({THREE:T,scene,rowPlan,ROADS,RFLAT,RD,S,X,Z,MOBILE,s
       for(const [a,b,c] of faces)idx.push(base+c,base+b,base+a);
     }
     const g=new T.BufferGeometry();
-    g.setIndex(idx);g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();
+    const t=trimStreet(pos,idx);
+    g.setIndex(t.ind);g.setAttribute('position',new T.Float32BufferAttribute(t.verts,3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(t.uvs,2));g.computeVertexNormals();
     const m=new T.Mesh(g,mat);m.name=name;m.receiveShadow=true;root.add(m);
   }
   const roadMaterial=new T.MeshStandardMaterial({
@@ -198,8 +202,8 @@ export function buildPaving({THREE:T,scene,rowPlan,ROADS,RFLAT,RD,S,X,Z,MOBILE,s
     }
     return hit;
   };
-  const paved=(x,y)=>outer.some(rings=>inRings(x,y,rings));
-  const onRoad=(x,y)=>asphalt.some(rings=>inRings(x,y,rings));
+  const paved=(x,y)=>inExit(X(x),Z(y))||outer.some(rings=>inRings(x,y,rings));
+  const onRoad=(x,y)=>inExit(X(x),Z(y))?isDrive(X(x),Z(y)):asphalt.some(rings=>inRings(x,y,rings));
   const entrance=(x,y)=>y>914&&y<961&&[[168,22],[635,17],[975,19],[1262,66],[1655,17]].some(([gx,w])=>Math.abs(x-gx)<w);
   const curbColors=[0xb6ae9d,0xbdb6a8,0xbcb5a9,0xc6bfad,0xaba89f];
   // Align kerbstones to the exterior rings, including the islands in the middle.
@@ -215,7 +219,7 @@ export function buildPaving({THREE:T,scene,rowPlan,ROADS,RFLAT,RD,S,X,Z,MOBILE,s
       for(let j=0;j<n;j++){
         const f=(j+.5)/n,a=x+(u-x)*f,b=y+(v-y)*f;
         const xx=X(a),zz=Z(b);
-        if(entrance(a,b)||(xx>14.583&&xx<27.88&&zz>-33.58&&zz<2.8)||(xx>-5.7&&xx<15&&((zz< -6.241&&zz> -10.88)||(zz< -27.6&&zz> -33.44))))continue;
+        if(inExit(xx,zz,.24)||entrance(a,b)||(xx>14.583&&xx<27.88&&zz>-33.58&&zz<2.8)||(xx>-5.7&&xx<15&&((zz< -6.241&&zz> -10.88)||(zz< -27.6&&zz> -33.44))))continue;
         const h=street?.222:.203;
         block(xx,h/2,zz,pitch-.009,h,street?.226:.145,angle,curbColors[Math.floor(random()*5)]);
         if(!street)continue;
@@ -268,6 +272,7 @@ export function buildPaving({THREE:T,scene,rowPlan,ROADS,RFLAT,RD,S,X,Z,MOBILE,s
     const place=(a,c,length,width,tint)=>{
       const [x,z]=s.point(a,c);
       if(!s.street&&![0,-.5,.5].every(f=>onRoad((x+s.ux*length*f)*S+1024,(z+s.uz*length*f)*S+600)))return;
+      if(inExit(x,z,.3)||Math.hypot(x-tower.x,z-tower.z)<towerRadius+1.15)return;
       stripe(x,.137,z,length,1,width,s.angle,tint);
     };
     // Zebra crossings to the garden, lecture halls and the sports area.
@@ -310,7 +315,7 @@ export function buildPaving({THREE:T,scene,rowPlan,ROADS,RFLAT,RD,S,X,Z,MOBILE,s
     new T.MeshStandardMaterial({map:lidTexture,roughness:.72,metalness:.2}),{name:'Nắp hố ga'});
   for(const s of vehicle)for(let d=21;d<s.L-4;d+=42) {
     const [x,z]=s.point(d,s.W*.5-1.3);
-    if(!junction(s,x,z,1)&&crossings.every(([a,b])=>Math.hypot(x-a,z-b)>8))lid(x,.135,z,1,1,1,s.angle);
+    if(!inExit(x,z,.4)&&!junction(s,x,z,1)&&crossings.every(([a,b])=>Math.hypot(x-a,z-b)>8))lid(x,.135,z,1,1,1,s.angle);
   }
   batches.forEach(f=>f.finish());
   // Reuse the same clipped polygons for navigation and for the minimap.
@@ -326,6 +331,9 @@ export function buildPaving({THREE:T,scene,rowPlan,ROADS,RFLAT,RD,S,X,Z,MOBILE,s
         ctx.fill('evenodd');
       }
     }
+    for(const [pts,col]of [[[[14.21,-4.74],[37.65,-4.74],[37.65,37.25],[14.21,37.25]],foot],[roadRing,drive]]){
+      ctx.fillStyle=col;ctx.beginPath();pts.forEach(([u,v],i)=>{const {x,z}=point(u,v);if(i)ctx.lineTo(x,z);else ctx.moveTo(x,z)});ctx.closePath();ctx.fill()
+    }
   }
-  return {paved,onRoad,segs,junction,closeDetail,islands,drawPlan};
+  return {paved,onRoad,segs,junction,closeDetail,islands,drawPlan,roadMaterial};
 }
