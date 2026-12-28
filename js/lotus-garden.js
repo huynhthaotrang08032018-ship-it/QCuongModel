@@ -229,11 +229,11 @@ function crane(ctx,x,z,a,s,open){
  oval(.694,1.746,0,.189,.034,.046,0xf8a318,-.148);
 }
 
-export function plantCourt(scene,colliders,paving,courtHeight){
+export function plantCourt(scene,colliders,paving,courtHeight,gateCourt){
  const g=new T.Group();g.name='Vườn sen và non bộ trước H1';scene.add(g);
  const ctx=batches(g,32),{box,beam,batch,rod,ball}=ctx,rnd=randomSource(231229);
  const col=(x,z,hw,hd)=>colliders.push({x,z,hw,hd,r:0,garden:true});
- const floor=(x,z)=>Math.max(courtHeight(x,z),paving.paved(x*3.8+1024,z*3.8+600)?.196:0);
+ const floor=(x,z)=>gateCourt?.height(x,z)??Math.max(courtHeight(x,z),paving.paved(x*3.8+1024,z*3.8+600)?.196:0);
  const canopy=foliage(rnd);
  const crown=batch(greenShell(2),canopy),sphere=batch(greenShell(0),canopy),cone=batch(greenShell(1),canopy);
  const sprig=batch(new T.PlaneGeometry(1,1),new T.MeshLambertMaterial({map:leafSpray(T,'bush'),side:T.DoubleSide,alphaTest:.344}),false);
@@ -316,7 +316,7 @@ export function plantCourt(scene,colliders,paving,courtHeight){
    }
    rod(x,y+(urn?.509:base)*s,z,(urn?.335:nearPond?.32:.536)*s,.02,(urn?.335:nearPond?.32:.536)*s,0,0x4d3829);
    beam([x,y+.416*s,z],[x+.053*s,y+1.106*s,z],.075*s,0xdec4a3,branch);
-   if(nearPond)trim(x,y+1.38*s,z,.741*s,1.12*s,1,0xb8e366);else trim(x,y+1.286*s,z,(urn?.481:.716)*s,(urn?.729:.72)*s,urn?1:0,urn?0xc9dc7e:0x9daf61);
+   if(nearPond)trim(x,y+1.38*s,z,.741*s,1.12*s,1,0xb8e366);else trim(x,y+1.286*s,z,(urn?.481:.716)*s,(urn?.729:type==='spire'?1.04:.72)*s,urn||type==='spire'?1:0,urn?0xc9dc7e:0x9daf61);
    col(x,z,s*(urn?.414:.633),s*(urn?.414:.633));shadow(x,z,2*s);
   }
  }
@@ -325,7 +325,7 @@ export function plantCourt(scene,colliders,paving,courtHeight){
  // from the library walk. The two central footways stay unobstructed.
  for(const [x,z,s] of [[11.71,-10.59,.72],[12.29,-24.95,.73],[2.74,-27.39,.775],[-2.04,-7.97,.81],
  [3.09,8.81,.78],[-1.13,7.34,.822]])topiary(x,z,s);
- for(const [x,z,s] of [[7.358,-13.279,.92],[.316,-13.229,.865],[3.14,-24.86,.73],[11.87,-21.95,.812],[11.42,4.66,.886],[21.46,28.11,1.023],[34.51,28.14,1.007],[41.38,28.21,.935],[52.3,27.89,1.089],[59.2,28.31,.873]])topiary(x,z,s,'pot');
+ for(const [x,z,s] of [[7.358,-13.279,.92],[.316,-13.229,.865],[3.14,-24.86,.73],[11.87,-21.95,.812],[11.42,4.66,.886],[21.46,28.11,1.023],[37.2,27.88,.892],[41.38,28.21,.935],[50.25,27.83,.87],[63.1,27.86,.833]])topiary(x,z,s,'pot');
  for(const [x,z] of [[14.22,-11.79],[14.22,-14.97],[14.22,-19.43],[14.22,-22.49],[6.47,-29.03],[11.54,-29.03],[8.14,-22.47]])topiary(x,z,.914,'urn');
  for(const [x,z,s] of [[6.02,-33.18,.884],[13.41,-33.29,.83]])topiary(x,z,s,'bonsai');
  for(const [x,z,yaw,s,spread] of [[.083,-25.661,-.917,1.077,false],[-1.501,-24.248,.739,.958,true],[-2.748,-21.41,-1.66,1.12,true],[-2.865,-18.97,1.728,.978,false]]){
@@ -348,5 +348,6 @@ export function plantCourt(scene,colliders,paving,courtHeight){
   rod(x,.386,z,.022,.62,.022,0,0x434841);
   box(x,.693,z,.31,.19,.07,0,0x374343,-.58);box(x,.704,z+.04,.286,.149,.035,0,0xffedcc,-.58);
  }
+ gateCourt?.grow({clump,topiary,trim});
  ctx.finish();return tick;
 }

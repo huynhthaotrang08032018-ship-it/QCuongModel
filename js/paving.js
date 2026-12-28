@@ -51,6 +51,9 @@ export function buildPaving({THREE:T,scene,rowPlan,ROADS,RFLAT,RD,S,X,Z,MOBILE,s
     vec3 worn=texture2D(map,mat2(.43,.21,-.21,.43)*vMapUv).rgb;
     float dust=texture2D(map,vMapUv*.122+vec2(.2,.4)).r;
     diffuseColor.rgb *= (aggregate.rgb*.80+worn*.20)*clamp(.79+dust*3.7,.8,1.35);
+    vec2 gatePos = vMapUv*vec2(4.6,-4.6);
+    float district = smoothstep(12.,32.,gatePos.x)*(1.-smoothstep(97.,118.,gatePos.x))*smoothstep(10.,21.,gatePos.y)*(1.-smoothstep(69.,83.,gatePos.y));
+    diffuseColor.rgb = mix(diffuseColor.rgb,mix(vec3(.057,.067,.081),diffuseColor.rgb,.31),district);
     // Aged, sun-bleached aggregate along the road between B1 and B5.
     vec2 road=vMapUv*4.6;
     float lane=abs(road.x+12.7);
@@ -219,7 +222,7 @@ export function buildPaving({THREE:T,scene,rowPlan,ROADS,RFLAT,RD,S,X,Z,MOBILE,s
       for(let j=0;j<n;j++){
         const f=(j+.5)/n,a=x+(u-x)*f,b=y+(v-y)*f;
         const xx=X(a),zz=Z(b);
-        if(inExit(xx,zz,.24)||entrance(a,b)||(xx>14.583&&xx<27.88&&zz>-33.58&&zz<2.8)||(xx>-5.7&&xx<15&&((zz< -6.241&&zz> -10.88)||(zz< -27.6&&zz> -33.44))))continue;
+        if(inExit(xx,zz,.24)||(xx>24.53&&xx<31.1&&zz>25.95&&zz<63.25)||(!street&&xx>49&&xx<65&&zz>45&&zz<61)||(xx>32.6&&xx<76.4&&zz>28&&zz<28.9)||entrance(a,b)||(xx>14.583&&xx<27.88&&zz>-33.58&&zz<2.8)||(xx>-5.7&&xx<15&&((zz< -6.241&&zz> -10.88)||(zz< -27.6&&zz> -33.44))))continue;
         const h=street?.222:.203;
         block(xx,h/2,zz,pitch-.009,h,street?.226:.145,angle,curbColors[Math.floor(random()*5)]);
         if(!street)continue;
@@ -276,17 +279,20 @@ export function buildPaving({THREE:T,scene,rowPlan,ROADS,RFLAT,RD,S,X,Z,MOBILE,s
       stripe(x,.137,z,length,1,width,s.angle,tint);
     };
     // Zebra crossings to the garden, lecture halls and the sports area.
-    const cross=s.w===30?[12.4]:s.x1===975&&s.y1===850?[23,104]:s.x1===975&&s.y1===380?[60]:s.x1===196?[39]:[];
+    // The old crossing at 89.1 m ran into the relocated A1 tower. Keep the
+    // full 2.55 m stripe length on the straight approach to its round apron.
+    const alongA1=s.y1===685&&s.x1===985;
+    const cross=s.w===30?[37.75]:alongA1?[tower.x-towerRadius-2.8-s.ax]:s.x1===975&&s.y1===850?[23,104]:s.x1===975&&s.y1===380?[60]:s.x1===196?[39]:[];
     for(const a of cross){
       if(junction(s,...s.point(a,0),2))continue;
       crossings.push(s.point(a,0));
-      const count=Math.floor((s.W-1.2)/.81);
+      const count=Math.floor((s.W-(s.w===30||s.y1===685?.54:1.2))/.81);
       for(let i=0;i<count;i++)place(a,(i-(count-1)/2)*.81,2.55,.41,white);
-      for(const side of [-1,1])place(a-side*2.4,side*(s.W/4-.08),.21,s.W/2-1.05,white);
+      if(s.w!==30&&s.y1!==685)for(const side of [-1,1])place(a-side*2.4,side*(s.W/4-.08),.21,s.W/2-1.05,white);
     }
-    const length=s.street?3:1.55,pitch=s.street?6.5:3.3;
+    const length=s.street?3:s.y1===685?1.06:1.55,pitch=s.street?6.5:3.3;
     for(let a=1.7;a<s.L-.9;a+=pitch){
-      if(s.x1===635||s.W<5.1||cross.some(p=>Math.abs(a-p)<3.65))continue;
+      if((s.y1===685&&Math.abs(s.point(a,0)[0]-27.9)<4.2)||s.x1===635||s.W<5.1||cross.some(p=>Math.abs(a-p)<3.65))continue;
       if(!s.street&&(junction(s,...s.point(a,0),1.1)||s.point(a,0)[1]>Z(905)))continue;
       place(a,0,length,.139,amber);
       if(s.street)for(const side of [-1,1])place(a,side*6.48,length,.12,white);

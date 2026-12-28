@@ -8,12 +8,13 @@ import {uv as exitUV,point as exitPoint,towerBase} from './exit-plan.js';
 import {updateA4,mountA4,placeA4Court,anglesA4} from './a4.js';
 import {ranges} from './environment/range.js';
 import {buildingFinish,updateFinish,groundContact} from './environment/finishes.js';
+import {makeGateGarden} from './gate-garden.js';
 import {finishCourt} from './h1-court.js?v=26';
 import {buildCeremony} from './h1-ceremony.js?v=26';
 import {readyB,shadeB,bSun} from './b-daylight.js';
 import {moveEntry,prepareRoute,registerB1,sportsEntrance} from './promenade.js';
 import {signText,loadVietnamese,family as FF} from './vietnamese.js';
-import {plantCourt} from './lotus-garden.js';
+import {plantCourt} from './lotus-garden.js?v=29';
 import {welcome,shadeWalk} from './a1.js';
 import {studentOffice,learningCentre} from './h1-west.js?v=28';
 import {hasH3,mountH3,stepH3,h3Plan,h3Navigation} from './h3-blender.js';
@@ -21,18 +22,18 @@ import {makeTower,plan as originalPlan} from './khat-vong.js';
 import {buildRowB} from './row-b.js?v=27';
 import {pondDetail,surfaceIndex} from './detail-level.js';
 import {placePresses,stops} from './postmarks.js';
-import {playUI,icon} from './campus-play.js?v=26';
+import {playUI,icon} from './campus-play.js?v=29';
 import {frontage,cloister} from './school-buildings.js';
 import {kerbside} from './avenue-life.js';
 import {buildFutsalHall} from './futsal-hall.js';
 import {createBadminton} from './badminton.js';
 import {decorateFacade} from './futsal-facade.js';
 import * as THREE from 'three';
-import {buildPaving} from './paving.js';
+import {buildPaving} from './paving.js?v=29';
 import {buildCourts} from './courts.js';
 import {forestTrees} from './foliage.js';
 import {parkingAreas} from './parking.js?v=26';
-import {plantCampus} from './landscape.js?v=28';
+import {plantCampus} from './landscape.js?v=29';
 import {buildRiverbank,inRiver} from './riverbank.js';
 import {h1Exterior,academicWing} from './flycam-architecture.js?v=28';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -340,6 +341,11 @@ function grassMat(){const c=document.createElement('canvas');c.width=c.height=51
    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 groundPosition;')
      .replace('#include <color_fragment>',`#include <color_fragment>
        vec2 p = groundPosition;
+       float gardenMask=smoothstep(19.,27.,p.x)*(1.-smoothstep(70.,78.,p.x))*smoothstep(20.,28.,-p.y)*(1.-smoothstep(58.,66.,-p.y));
+       vec3 turf=texture2D(map,vMapUv*vec2(2.57,2.11)).rgb;
+       float speckle=clamp(11.*turf.r-1.12,.24,1.4);
+       float wear=.5+.5*cos(2.5*p.x+sin(p.y*4.1))*sin(p.y*2.8+p.x*.9);
+       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.77,.695,.78)*(.57+speckle*.48)+vec3(.045,.027,.007)*wear,gardenMask);
        float slope = sin(dot(p, vec2(0.028, 0.033))) * sin(dot(p, vec2(0.013, -0.056)));
        float patches = 0.5 + 0.5 * sin(dot(p, vec2(0.21, 0.11)) + slope * 3.2);
        diffuseColor.rgb *= mix(vec3(0.7, 0.76, 0.66), vec3(1.15, 1.10, 0.96), 0.56 + slope * 0.23 + patches * 0.15);`);
@@ -998,9 +1004,9 @@ function h1BuildingLegacy(){
 function aBuilding(){
   const g=new THREE.Group();g.position.set(X(1077),0,Z(772));g.rotation.y=Math.PI/2;scene.add(g);const b=boxBatch(g); // x cục bộ +: Bắc; z cục bộ +: Đông (mặt trước)
   const L=120/S,D=45/S,FH=3.6,N=3,H=FH*N,F=D/2,x0=-L/2,x1=L/2,CX0=x0+2.6,CX1=x1-5.2,CR=2.0;
-  const brickT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const k=c.getContext('2d');k.fillStyle='#d9cfc4';k.fillRect(0,0,128,128);
+  const brickT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const k=c.getContext('2d');k.fillStyle='#9d5741';k.fillRect(0,0,128,128);
     for(let y=0;y<16;y++)for(let x=0;x<8;x++){k.fillStyle=['#a5452c','#b24e33','#9a3f28','#ad4a30'][(x*3+y)%4];k.fillRect(x*16+(y%2)*8+1,y*8+1,14,6)}
-    const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,6);t.colorSpace=THREE.SRGBColorSpace;return t})();
+    const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(.83,9);t.anisotropy=8;t.colorSpace=THREE.SRGBColorSpace;return t})();
   const brick=M(0xffffff,{map:brickT,roughness:.9}),white=M(0xf3f1ea),cream=M(0xe6e2d6),base=M(0xd8cdb8),frame=M(0xfafafa),
         glass=M(0x46576a,{roughness:.25,metalness:.35,emissive:0xffd59a,emissiveIntensity:0}),dark=M(0x2c3238);winMats.push(glass);
   const win=(x,y,z,w,h)=>{b(w+.2,h+.2,.05,x,y,z+.02,frame);b(w,h,.06,x,y,z+.05,glass);b(.06,h,.08,x,y,z+.07,frame)};
@@ -1039,6 +1045,49 @@ function aBuilding(){
      for(let x=0;x<=256;x+=32)k.fillRect(x-3,0,6,256);for(let y=0;y<=256;y+=36)k.fillRect(0,y-3,256,6);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(1,2.2);t.wrapT=THREE.RepeatWrapping;return t})();
    mesh(new THREE.CylinderGeometry(tr+.06,tr+.06,TH-3.6,40,1,true,-.95,1.9),M(0xffffff,{map:gt,roughness:.2,metalness:.3,side:THREE.DoubleSide}),tx,3.6+(TH-3.6)/2-.4,tz,g)}
   mesh(new THREE.CylinderGeometry(tr+.25,tr+.25,.5,40),white,tx,TH+.2,tz,g);
+  // Shadowed entrance below the glazed cylinder, looking back from the stepping stones.
+  const portal=M(0x18232d,{roughness:.47}),architrave=M(0x747b79);
+  b(3.49,2.66,.103,tx,1.81,tz+tr+.035,portal);
+  for(const dx of [-1.54,-.78,0,.78,1.54])b(.041,2.38,.113,tx+dx,1.79,tz+tr+.077,architrave);
+  b(3.24,.063,.119,tx,2.64,tz+tr+.093,architrave);
+  for(const dx of [-.094,.094])b(.024,.384,.035,tx+dx,1.534,tz+tr+.151,frame);
+  const painted=M(0x315dae),granite=M(0x954432);
+  b(5.54,.172,2.74,tx,.332,F+3.21,granite);
+  b(5.72,.129,.336,tx,.242,F+4.736,granite);
+  addWalk(g,tx,F+3.21,2.77,1.37,.418);
+  addWalk(g,tx,F+4.736,2.86,.168,.307);
+  for(const d of [-1,1]){
+    b(.265,.439,2.645,tx+d*2.626,.533,F+3.177,cream);
+    b(.271,.057,2.665,tx+d*2.626,.765,F+3.177,frame);
+    addCol(g,tx+d*2.626,F+3.177,.135,1.326);
+    for(const dz of [1.26,4.3]){
+      b(.49,.117,.51,tx+d*2.6,3.094,F+dz,cream);
+      b(.52,.231,.52,tx+d*2.6,.482,F+dz,cream);
+    }
+    for(let k=0;k<3;k++)b(.09,.093,5.21,tx+d*(3.529-.188*k),3.51+.079*k,F+2.55,painted);
+  }
+  for(const d of [-1,1])b(7.15,.148,.061,tx,3.53,F+2.55+d*2.602,painted);
+  for(let i=0;i<N;i++){
+   const y=i*FH;
+   b(CX1-CX0,.116,.311,(CX1+CX0)*.5,y+3.398,F-.043,white);
+   if(i)b(CX1-CX0,.054,.118,(CX1+CX0)*.5,y+1.099,F+.007,architrave);
+   for(let j=0;j<bays-1;j++){
+    const x=CX0+(j+.5)*bw,z=F-CR+.133;
+    for(const t of [-.58,-.265,0,.265,.58])b(.032,1.341,.051,x-.8+t,y+2,z,frame);
+    b(1.249,.044,.057,x-.8,y+2.326,z,frame);
+    b(1.316,.064,.232,x-.8,y+1.291,z,frame);
+    for(const t of [-.451,0,.451])b(.042,2.129,.047,x+.9+t,y+1.66,z,architrave);
+    b(.95,.628,.063,x+.9,y+.895,z,architrave);
+    for(let l=0;l<4;l++)b(2.99,.043,.115,x,y+2.857+l*.094,z,architrave);
+   }
+  }
+  for(const dx of [-1.79,1.79])b(.14,2.72,.16,tx+dx,1.82,tz+tr+.06,architrave);
+  b(3.75,.18,.16,tx,3.14,tz+tr+.06,architrave);
+  for(let i=0;i<3;i++){
+   b(4.58,.138,.349,tx,.244+.138*i,tz+tr+.98-i*.344,architrave);
+   addWalk(g,tx,tz+tr+.98-i*.344,2.29,.174,.313+.138*i);
+  }
+  b.flush();
   // khối đầu hồi phải (Bắc) trắng, cửa sổ nhỏ chồng tầng, cạnh gạch
   const b2=boxBatch(g);
   b2(x1-CX1,H,D,(CX1+x1)/2,H/2,0,white);b2(.6,H+.3,.5,CX1,(H+.3)/2,-F-.1,brick);
@@ -1424,13 +1473,8 @@ for(const [name,x,z] of [['Sân Futsal',635,839],['H2',1625,596],['A4',1354.7,56
 }
 
 
-// Vườn Địa Cầu trước tòa A: vị trí, nhãn, va chạm đăng ký ngay; mô hình (3 MB) nạp sau khi màn hình chờ tắt
-{const gA=new THREE.Group();gA.position.set(X(1165),.13,Z(770));gA.rotation.y=-Math.PI/2;gA.scale.setScalar(.8);gA.userData.noGround=1;scene.add(gA);
- const cx=gA.position.x,cz=gA.position.z;
- colliders.push({x:cx,z:cz,hw:1.75,hd:1.75,r:0});
- const sx=cx-6.2*.8,sz=cz+3.65*.8;colliders.push({x:sx,z:sz,hw:.35,hd:.75,r:0});
- lbl('Vườn Địa Cầu',cx,8,cz,.8);reg('Vườn Địa Cầu',gA,cx,cz,4,'bieu');
- window.__loadGarden=()=>loadModel('dthu-garden-a','khu vườn đối diện tòa A',false).then(m=>{if(!m)return;m.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});try{mergeStatic(m)}catch(e){console.warn('mergeStatic lỗi, giữ nguyên mesh gốc',e)}gA.add(m);CAMC.list=null;renderer.shadowMap.needsUpdate=true})}
+// Keep ground, collision, navigation and the new landmark in sync before first spawn.
+const globeModel=loadModel('dthu-garden-a','Quả địa cầu',false);
 // đường, cổng, hàng rào
 road(196,800,549,800,15);road(549,800,551,841,15);road(551,841,563,854,15);road(563,854,635,854,15);road(635,843,635,945,14);road(975,850,1655,850,14);road(975,380,975,940,18);
 road(1061,462,1061,482,8);road(985,482,1100,482,11);road(985,568,1100,568,11);road(985,685,1385,685,19);
@@ -1493,9 +1537,25 @@ function gateA(){if(!GA)return gateAOld();
     if(mt.name==='Glass'){mt.transparent=true;mt.opacity=.45;mt.depthWrite=false;m.castShadow=false;winMats.push(mt)}
     if(mt.name==='Paint'){m.castShadow=false;mt.polygonOffset=true;mt.polygonOffsetFactor=-4;mt.polygonOffsetUnits=-4}
     if(/^(Gold|Steel)$/.test(mt.name)){mt.envMap=reflectionMap;mt.envMapIntensity=.55;mt.roughness=Math.max(.34,mt.roughness)}
-    if(mt.name==='Gold'){mt.emissive.setHex(0xbd7e25);mt.emissiveIntensity=.12}
+    if(mt.name==='Gold'){
+      // Metallic signage faces the street. The backs are unlit grey metal, as seen at 00:01.
+      mt.emissive.setHex(0xbd7e25);mt.emissiveIntensity=.12;
+      const pos=m.geometry.attributes.position;
+      for(let i=0;i<pos.count;i++)pos.setY(i,8.08+(pos.getY(i)-8.34)*.739);
+      pos.needsUpdate=true;m.geometry.computeBoundingSphere();
+      mt.onBeforeCompile=shader=>{
+        shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
+         '#include <color_fragment>\n if(cameraPosition.z<84.89)diffuseColor.rgb=vec3(.66,.71,.74);')
+         .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n if(cameraPosition.z<84.89)totalEmissiveRadiance=vec3(0.);');
+      };
+    }
     if(/^(Blue|DeepBlue|Black)$/.test(mt.name))mt.metalness=Math.min(mt.metalness,.25)});   // không có env map: giảm kim loại cho khỏi tối
   scene.add(g);
+  const insideSeal=new THREE.Mesh(new THREE.CircleGeometry(.724,56),
+    new THREE.MeshStandardMaterial({map:logoTex,roughness:.53}));
+  insideSeal.rotation.y=Math.PI;insideSeal.position.set(0,3.37,-1.64);g.add(insideSeal);
+  const blueBack=MC(0x315991);
+  mesh(new THREE.BoxGeometry(1.75,4.89,.11),blueBack,0,2.77,-1.566,g);
   lbl('Cổng A (cổng chính)',gx,16.5,gz,1.2);reg('Cổng A (cổng chính)',g,gx,gz,12);
   colliders.push({x:gx,z:gz+.45,hw:2.75,hd:2.5,r:0},{x:gx-11.5,z:gz-.75,hw:1.9,hd:2.1,r:0},{x:gx+11.5,z:gz-.75,hw:1.9,hd:2.1,r:0},
     {x:gx-17,z:gz+5.9,hw:1.75,hd:.9,r:.24},{x:gx+16.6,z:gz+2.9,hw:1.75,hd:.9,r:-.2})}
@@ -2309,9 +2369,11 @@ const streetExit=buildExit(scene,REG.find(p=>p.n==='A4').obj,await exitTask,{pav
 const gatePlot=gateGarden(scene,{addCol,addWalk,maps:await parkingMaps});
 const sideCourt=sideH1(scene,{addCol,addWalk,maps:await parkingMaps});
 const parkingHall=makeParking(scene,{addCol,addWalk,maps:await parkingMaps,REG});pickables.push(parkingHall);
+const gateCourt=makeGateGarden({scene,colliders,mergeStatic,reflectionMap,model:await globeModel,
+  reg,lbl,ringCol,roadMaterial:scene.getObjectByName('DThU_Vehicle_Roads').material,MOBILE,FF});
 const landscape=plantCampus({THREE,scene,rowPlan,kvPlan,S,X,Z,ROADS,insideCampus,campusOutline,
   inField,blocked,colliders,paving,MOBILE,createTreeShadows});
-welcome(scene,logoTex,colliders);shadeWalk(scene,colliders);const courtHeight=finishCourt(scene,logoTex,rowPlan,addCol);const westPool=plantCourt(scene,colliders,paving,courtHeight);
+welcome(scene,logoTex,colliders);shadeWalk(scene,colliders);const courtHeight=finishCourt(scene,logoTex,rowPlan,addCol);const westPool=plantCourt(scene,colliders,paving,courtHeight,gateCourt);
 const T=landscape.trees,dm=new THREE.Object3D();
 let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
 // Group distant vegetation in spatial tiles so the renderer can cull it.
@@ -2390,7 +2452,19 @@ const campusViews={
 };
 // Matching pairs of street cameras and walk starts. The last two fields are
 // the vertical field of view and the building associated with each stop.
-const courtAngles={...parkingAngles,...anglesA4,"docsoi": [[17.967, 1.684, -26.486], [26.734, 2.29, -28.712], 52, "H1"],
+const gateAngles={
+  "diacau": [[34.39, 1.66, 39.85], [41.85, 0.926, 39.9], 48.5, "Vườn Địa Cầu"],
+  "raconga": [[86.12, 1.82, 20.02], [69.49, 4.23, 55.72], 40, "Cổng A (cổng chính)"],
+  "doca1": [[74.64, 1.74, 23.25], [37.58, 2.77, 23.05], 53, "A1"],
+  "voiphun": [[55.02, 1.83, 37.85], [56.72, 1.57, 50.72], 49, "Đài phun nước"],
+  "loida": [[52.44, 1.64, 43.89], [47.52, 0.69, 40.49], 52, "Vườn Địa Cầu"],
+  "nhintoa": [[38.44, 1.71, 40.06], [23.3, 1.29, 35.94], 55, "A"],
+  "tuongda": [[35.75, 1.61, 34.38], [40.33, 1.28, 35.48], 46, "Vườn Địa Cầu"],
+  "duongtoa": [[31.4, 1.8, 42.48], [26.51, 1.96, 60.5], 55, "A"],
+  "vongcay": [[60.62, 1.81, 30.9], [64.93, 1.08, 37.56], 55, "Đài phun nước"],
+  "tuongchim": [[34.32, 1.55, 32.71], [37.3, 1.134, 30.75], 46, "Vườn Địa Cầu"]
+};
+const courtAngles={...gateAngles,...parkingAngles,...anglesA4,"docsoi": [[17.967, 1.684, -26.486], [26.734, 2.29, -28.712], 52, "H1"],
   "doidien": [[17.18, 1.672, -11.53], [23.78, 2.41, -6.871], 54, "H1"],
   "vomxanh": [[-2.67, 1.69, -30.911], [-15.952, 3.03, -43.329], 52, "B5"],
   "daosen": [[8.428, 1.58, -16.927], [4.927, 1.41, -18.83], 71, "H1"],
@@ -2492,6 +2566,7 @@ function framePreset(id,p,t){
     if(id==='vuonhac'){p.set(-5.429,1.745,-23.17);t.set(4.021,2.633,-20.64);useLens(69)}
     if(id==='dongthap'){p.set(.05,2.06,5.872);t.set(5.32,1.37,-3.04);useLens(92)}
     if(id==='sanhh1')useLens(72);
+    if(Object.hasOwn(gateAngles,id))useLens(id==='diacau'?2*Math.atan(.565/Math.max(.38,camera.aspect))/R:79);
     if(['letraobang','daitan','banghoa','quacong','loihoclieu','honbo','hacsen','vienho','docsoi','doidien','vomxanh','daosen','toancanhh1','thamdo','ngoaitroi'].includes(id)){
       const f=id==='letraobang'?.681:id==='daitan'?.476:.435;
       useLens(2*Math.atan(f/Math.max(.468,camera.aspect))/R);
@@ -2665,7 +2740,7 @@ function student(fem,skin=0xe2b48c,hair=0x1d1b1a,pack=false,flf=false,P0=null){
   l.addLevel(hi,0);l.addLevel(far,CH_LOD,.1);l.userData={...hi.userData,legK};CH_LODS.push(l);return l}
 // ===== Độ cao mặt đất dưới chân (mặt đường/sân lát dày 12 cm): tia chiếu xuống, nhớ theo ô 0,5 m =====
 const GND={list:null,index:surfaceIndex(18),cache:new Map(),ray:new THREE.Raycaster(),down:new THREE.Vector3(0,-1,0),v:new THREE.Vector3()};
-function groundY(x,z){if(typeof POND_Y==='function'){const py=POND_Y(x,z);if(py!==null)return py}   // lối đi / đảo Hồ Con Rùa
+function groundY(x,z){const gardenY=gateCourt.height(x,z);if(gardenY!=null)return gardenY;if(typeof POND_Y==='function'){const py=POND_Y(x,z);if(py!==null)return py}   // lối đi / đảo Hồ Con Rùa
   const k=Math.round(x*2)+','+Math.round(z*2);let y=GND.cache.get(k);if(y!==undefined)return y;
   if(!GND.list){GND.list=[];const bb=new THREE.Box3();scene.updateMatrixWorld(true);
     scene.traverse(m=>{if(!m.isMesh||m.isInstancedMesh)return;for(let o=m;o;o=o.parent)if(o.isLOD||(o.userData&&(o.userData.ll||o.userData.noGround)))return;
@@ -3284,9 +3359,23 @@ function setWalk(on,noTween,fromGate=false,stamp=null){
      const point=start.entry||start,[ci,cj]=ncell(point.x,point.z),spot=nearestFree(ci,cj,90);
      if(spot){const q=nworld(spot[0],spot[1]);px=q.x;pz=q.z}
    }
+   // Keep the parking camera for the new H1 route. Start the garden walk
+   // at the recorded eye position, unless a selected route takes precedence.
+   const gateWalk=!fromGate&&!stamp&&!sel&&!!walkPreset&&Object.hasOwn(gateAngles,viewName);
+   if(gateWalk){
+     const [x,,z]=V[viewName][0];
+     if(!blocked(x,z,.31)){px=x;pz=z}
+   }
    stopTour();const gy=walkY(px,pz,0);me.position.set(px,gy,pz);JB.gt=JB.g=gy;JB.y=JB.v=0;me.rotation.y=Math.PI+yaw;controls.target.set(px,gy+1.5,pz);const covered=insideNX(px,pz,.2)||Object.hasOwn(parkingAngles,viewName)&&!fromGate;
    const arm=covered?4.28:9;
-   camera.position.set(px+arm*Math.sin(yaw),gy+(covered?2.15:4.5),pz+arm*Math.cos(yaw));tw=null}
+   camera.position.set(px+arm*Math.sin(yaw),gy+(covered?2.15:4.5),pz+arm*Math.cos(yaw));tw=null;
+   if(gateWalk){
+     const [[x,h,z],[u,v,w],lens]=gateAngles[viewName];
+     firstYaw=Math.atan2(u-x,w-z);firstPitch=Math.atan2(v-h,Math.hypot(u-x,w-z));
+     playerView=2;controls.enabled=false;useLens(camera.aspect<.9?Math.min(81,lens+21):lens);
+     labelView();applyPlayerView();
+   }
+  }
 
   else if(!noTween){viewName='over';walkPreset=null;unselect();const[p,t]=V.over;tw={p:new THREE.Vector3(...p),t:new THREE.Vector3(...t)}}}
 // A player-triggered walk, using normal movement, collision, pause and cancel.
@@ -3543,7 +3632,7 @@ function navGrid(){if(NG.blk)return NG;const W=NG.w,H=NG.h,b=new Uint8Array(W*H)
   const layout=document.createElement('canvas');layout.width=W;layout.height=H;
   const ctx=layout.getContext('2d',{willReadFrequently:true});
   ctx.setTransform(1/NG.cs,0,0,1/NG.cs,.5-NG.x0/NG.cs,.5-NG.z0/NG.cs);
-  paving.drawPlan(ctx,'white','white');
+  paving.drawPlan(ctx,'white','white');gateCourt.plan(ctx,'white','white');
   const pixels=ctx.getImageData(0,0,W,H).data;
   NG.hardscape=new Uint8Array(W*H);
   for(let k=0;k<W*H;k++)NG.hardscape[k]=pixels[k*4+3]>95?1:0;
@@ -3760,7 +3849,7 @@ function bakeMap(){
   for(let z=-150;z<=120;z+=20){ctx.moveTo(MB.x0,z);ctx.lineTo(MB.x1,z)}
   ctx.stroke();
   ctx.lineCap='round';
-  paving.drawPlan(ctx,'#d3be93','#86a596');
+  paving.drawPlan(ctx,'#d3be93','#86a596');gateCourt.plan(ctx,'#d3be93','#86a596');
   const bounds=new THREE.Box3(),size=new THREE.Vector3();
   const footprints={hoc:'#789998',tt:'#699899',bieu:'#b8a16c',tt2:'#679570',cong:'#a8a391',khac:'#889587'};
   for(const place of REG){
@@ -4545,7 +4634,7 @@ renderer.setAnimationLoop(now=>{
     const s=m.boundingSphere;
     m.visible=!scene.fog||camera.position.distanceToSquared(s.center)<(s.radius+scene.fog.far+12)**2;
   }
-  landscape.update(camera,t);updateRange(camera);if(Math.abs(camera.position.x-5)<39&&Math.abs(camera.position.z+19)<39)westPool(t);
+  landscape.update(camera,t);gateCourt.update(camera,t);updateRange(camera);if(Math.abs(camera.position.x-5)<39&&Math.abs(camera.position.z+19)<39)westPool(t);
   updatePostmarks(camera,t,walk&&!PK.on&&!BD.on,SUN_EL<.08,play.got,window.__gfx.low);
   play.refresh(t);
   updateFence(camera);
@@ -4594,7 +4683,7 @@ renderer.setAnimationLoop(now=>{
   if(first){
     first=false;
     window.DTHULoad.ready();
-    setTimeout(()=>window.__loadGarden?.(),900);
+    // Monument already mounted, including offline mode.
   }
 });
 

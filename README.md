@@ -18,8 +18,19 @@ Giữ cửa sổ máy chủ mở khi chơi. Nếu trình duyệt chưa bật, m�
 | `python start.py --view h1nguoc` | H1 nhìn từ phía sảnh |
 | `python start.py --view flyh1` | H1 nhìn từ khán đài |
 | `python start.py --view nxin` | Bên trong nhà xe |
+| `python start.py --view nxgrove` | Hàng cây cạnh trạm nhà xe 1 |
+| `python start.py --view ra4san` | Từ sảnh A4 |
+| `python start.py --view diacau` | Cụm chữ và quả địa cầu |
+| `python start.py --view voiphun` | Đài phun nước và đường ra Cổng A |
+| `python start.py --view raconga` | Ngã rẽ Cổng A |
 | `python start.py --view hosen` | Hồ sen |
 | `python start.py --view gateb` | Cổng B |
+
+## Nhà xe 1 và Vườn Địa Cầu
+
+Xem [ghi chú đối chiếu với bản nhà xe](GHI-CHU-GOP.md) để biết vị trí đã sửa, mã góc nhìn và cách kiểm tra lối đi. Chọn **Địa điểm → Quả địa cầu → Khám phá** để đi bộ từ vườn. Có thể tìm **Nhà để xe 1** trên bản đồ để đi ngược về nhà xe.
+
+Để tạo một tệp chơi ngoại tuyến trên máy tính, chạy `python tools/build_portable.py` ở thư mục gốc. Mở `DThU-3D.html` bằng Chrome hoặc Edge có WebGL 2. Tệp này chứa sẵn mô hình, ảnh, âm thanh và phông chữ. Khi chỉnh sửa game, dùng `start.py` và chỉ đóng gói lại sau khi sửa xong.
 
 ## Đưa mã nguồn lên GitHub
 
