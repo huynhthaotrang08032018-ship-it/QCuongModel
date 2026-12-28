@@ -1,10 +1,11 @@
+import {rockGarden,leafGeometry,petalGeometry,pondFish} from './environment/lotus-details.js';
 // West court. World coordinates are shared with the pedestrian network.
 // The two straight paths alongside the pond remain open for the player.
 import * as T from 'three';
 import {batches,attach,map,spot,plank,pi} from './court-craft.js';
 import {randomSource} from './garden-utils.js';
-import {pondSurface} from './environment/finishes.js';
-import {leafSpray,bark} from './foliage.js';
+import {pondSurface} from './environment/finishes.js?v=31';
+import {leafSpray,bark} from './foliage.js?v=31';
 const sin=Math.sin,cos=Math.cos,tau=pi*2;
 function greenShell(kind){
  const geom=new T.SphereGeometry(1,22,14),p=geom.attributes.position;
@@ -69,7 +70,7 @@ function pool(g,ctx,rnd,clump,col){
  }
  const tile=map(128,128,c=>{
   plank(c,0,0,128,128,0,'#8a9495');
-  for(let i=0;i<4;i++)for(let j=0;j<4;j++)plank(c,i*32+1,j*32+1,31,31,0,i%2?'#a8b7bc':'#afb9bb');
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++)plank(c,i*32+1,j*32+1,31,31,0,i%2?'#83b8bd':'#8dbec3');
  });
  tile.wrapS=tile.wrapT=T.RepeatWrapping;
  const rock=map(256,256,c=>{
@@ -87,49 +88,29 @@ function pool(g,ctx,rnd,clump,col){
  }
  col(x-.71,z,1.94,3.48);
  const water=map(256,256,c=>{
-  plank(c,0,0,256,256,0,'#ac905d');
-  for(let i=0;i<779;i++)spot(c,rnd()*256,rnd()*256,4+rnd()*27,i%2?'#c1c0912c':'#40452a2f',.21+rnd(),-.35);
+  plank(c,0,0,256,256,0,'#97845c');
+  for(let i=0;i<779;i++)spot(c,rnd()*256,rnd()*256,4+rnd()*14,i%2?'#c1c09118':'#40452a0f',2+rnd()*6,rnd()*pi);
  });
  water.wrapS=water.wrapT=T.RepeatWrapping;water.repeat.setScalar(.53);
  const {mat,clock}=pondSurface(water);
  attach(g,new T.ShapeGeometry(surf).rotateX(-pi/2),mat,0,.442,0,0,false).renderOrder=2;
  attach(g,new T.ShapeGeometry(surf).rotateX(-pi/2),new T.MeshLambertMaterial({color:0x806940}),0,.253,0,0,false);
- const fish=[];
- const bronze=new T.MeshStandardMaterial({color:0xff881b,emissive:0xc44705,emissiveIntensity:1.37});
- for(let i=0;i<3;i++){
-  const f=new T.Group();g.add(f);
-  attach(f,new T.SphereGeometry(1,10,6),bronze,0,0,0,0,false).scale.set(.061,.043,.171);
-  attach(f,new T.ConeGeometry(.062,.15,6),bronze,0,0,-.201,0,false).rotation.x=pi*.5;
-  fish.push(f);
- }
+ const swim=pondFish(g,point);
  const lap=t=>{
-  for(let i=0;i<3;i++){
-   const a=t*.264+i*2.095;
-   fish[i].position.set(x+2.35*cos(a),.367+.021*sin(a*7),z+3.33*sin(a));
-   if(cos(a)>.53)fish[i].position.x-=1.02*Math.max(0,(cos(a)-.53)/.47)**3;
-   fish[i].rotation.y=Math.atan2(-2.35*sin(a)+(cos(a)>.53?3.06*sin(a)*((cos(a)-.53)/.47)**2/.47:0),3.33*cos(a))+.126*sin(t*4.3);
-  }
+  swim(t);
   clock.value=t;water.offset.x=.015*sin(t*.83);water.offset.y=t*.0037;
  };
  lap(0);
  // Ridges are modelled, so the crags also cast broken silhouettes.
- const crags=[];
- const limestone=map(512,512,c=>{
-  plank(c,0,0,512,512,0,'#969389');
-  for(let i=0;i<6600;i++){
-   const u=rnd()*512,v=rnd()*512;
-   spot(c,u,v,.68+rnd()*3.6,['#18140c59','#26252554','#f2ead846','#cfb99653'][i%4],4+rnd()*23,rnd()*.23-.12);
-  }
- });
- limestone.wrapS=limestone.wrapT=T.RepeatWrapping;limestone.repeat.set(1.56,1.64);
+ const crags=rockGarden(batch);
  const bush=batch(new T.PlaneGeometry(1,1),new T.MeshLambertMaterial({map:leafSpray(T,'bush'),alphaTest:.355,side:T.DoubleSide}));
  function fern(u,h,v,r){
-  for(let j=0;j<33;j++){
+  for(let j=0;j<22;j++){
    const a=j*2.4,b=.79*rnd(),f=r*(.67+.469*rnd());
    bush(u+cos(a)*r*b,h+(rnd()-.44)*r,v+sin(a)*r*b,f,f*1.24,f,pi/2-a,[0xd1ee93,0xc5e681,0xbadc66,0xa5d35b][j%4],-.68+rnd(),rnd()-.5);
   }
  }
- fern(x-.07,3.835,z-.217,.769);fern(x+.245,2.942,z-.661,.436);fern(x-.313,1.924,z+.25,.458);
+ fern(x-.07,3.73,z-.217,.706);fern(x+.245,2.942,z-.661,.436);fern(x-.313,1.924,z+.25,.458);
  fern(x+.357,1.653,z-1.312,.621);fern(x-.274,1.164,z-2.363,.48);
  for(const [u,v] of [[6.86,-16.78],[6.43,-16.059]]){
   ctx.box(u,.393,v,.32,.123,.235,.51,0x857b60);
@@ -138,18 +119,6 @@ function pool(g,ctx,rnd,clump,col){
  const pipe=[[5.328,.972,-18.697],[6.041,.702,-18.843],[6.878,.636,-18.728],[7.233,.644,-18.634],[7.331,.259,-18.626],[7.574,.231,-18.364],[8.224,.223,-17.816],[8.942,.215,-17.98],[9.297,.212,-18.291]];
  attach(g,new T.TubeGeometry(new T.CatmullRomCurve3(pipe.map(v=>new T.Vector3(...v))),66,.017,7,false),new T.MeshStandardMaterial({color:0x624844}),0,0,0);
  
- for(let k=0;k<3;k++){
-  const geo=new T.CylinderGeometry(.203,1,1,25,17);
-  const p=geo.attributes.position,colors=[];
-  for(let i=0;i<p.count;i++){
-   const t=p.getY(i)+.5,q=Math.atan2(p.getX(i),p.getZ(i)),v=.78+.16*sin(q*11+k)+.194*sin(q*7+t*2.3+k)+.256*rnd();
-   p.setXYZ(i,p.getX(i)*v+.17*sin(t*6),t+(.044*rnd()-.018),p.getZ(i)*v+.21*t);
-   const d=(.39+.42*rnd())*v*(.694+.43*t);colors.push(d*(t<.084?.64:1),d*(t<.084?.79:1),d*(t<.084?.47:.94));
-  }
-  geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));
-  geo.computeVertexNormals();geo.computeBoundingSphere();
-  crags.push(batch(geo,new T.MeshStandardMaterial({flatShading:true,vertexColors:true,roughness:.94,map:limestone,bumpMap:limestone,bumpScale:.071})));
- }
  for(const [u,v,h,r] of [[.17,.46,1.33,.43],[-.19,-1.075,2.69,.569],[0,-.37,3.528,.851],[-.5,.09,2.424,.491],[.5,1.46,1.89,.51],[-.21,-1.71,2.161,.49],[.321,-2.256,1.32,.38],[-.44,2.46,1.22,.52],[.87,-.833,1.04,.444],[-1.35,.72,1.05,.4]]){
   for(let i=0;i<5;i++){
    const d=i?.45+.44*rnd():1,s=i?r*.48:r;
@@ -167,11 +136,8 @@ function pool(g,ctx,rnd,clump,col){
   const a=i*2.4,r=.045+rnd()*.069;
   lilypad(x+1.095+sin(a)*(.81+rnd()*.34),.454+.0003*i,z+1.73+cos(a)*.843,r,r,r,a,i%3?0x89b65d:0x729846);
  }
- const petal=batch(new T.SphereGeometry(1,6,4));
- const curled=new T.CircleGeometry(1,23,.091,6.14).rotateX(-pi/2);
- const cp=curled.attributes.position;
- for(let i=1;i<cp.count;i++)cp.setY(i,.227+.114*sin(i*1.084)+.044*sin(i*4.17));
- curled.attributes.position.needsUpdate=true;curled.computeVertexNormals();
+ const petal=batch(petalGeometry(),new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.59}));
+ const curled=leafGeometry();
  const veins=map(256,256,c=>{
   const grad=c.createRadialGradient(128,128,0,128,128,131);
   grad.addColorStop(0,'#fffaca');grad.addColorStop(.31,'#e8f1e2');grad.addColorStop(1,'#fffff3');
@@ -183,19 +149,19 @@ function pool(g,ctx,rnd,clump,col){
     for(let k=0;k<7;k++){c.beginPath();c.moveTo(30+k*14,0);c.lineTo(50+k*14,8+k*1.54);c.stroke()}
   }
  });
- const lotus=batch(curled,new T.MeshStandardMaterial({map:veins,side:T.DoubleSide,roughness:.58}));
+ const lotus=batch(curled,new T.MeshStandardMaterial({map:veins,vertexColors:true,side:T.DoubleSide,roughness:.66}));
  for(let i=0;i<56;i++){
   const a=[1.414,2.409,4.56,5.438,1.126][i%5]+(rnd()-.5)*.791,[u,v]=point(a,.52+rnd()*.376),y=.878+rnd()*.416;
   if(i%3===1){const r=.058+rnd()*.092;lilypad(u,.452+i*.00016,v,r,r,r,a,0x699150);continue}
   const r=.128+rnd()*.142;
   beam([u-.08,.42,v+.046],[u,y,v],.009,0x6c8a46);
   lotus(u,y,v,r,r,r,4*a,[0x7fa461,0x8db76c,0x86b164,0x749c5f][i%4],rnd()*1.34-.325,rnd()*1.63-.74);
-  if(i%15)continue;
-  const h=y+.19;beam([u,.45,v],[u,h,v],.009,0x539f39);
+  if(i%12!==0&&i!==35)continue;
+  const h=y+.156;beam([u-.032,.45,v+.012],[u,h,v],.009,0x539f39);
   ball(u,h+.038,v,.049,.034,.049,0,0xffd548);
-  for(let j=0;j<10;j++){
-   const t=j*2.4,k=j<5?.083:.046;
-   petal(u+sin(t)*k,h+(j<5?.038:.076),v+cos(t)*k,.044,.092,.027,t,i%3?(j<5?0xf06088:0xffb1be):0xffdddc,j<5?1.094:.563);
+  for(let j=0;j<17;j++){
+   const t=j*2.4,k=j<8?.071:j<13?.047:.023;
+   petal(u+sin(t)*k,h+(j<5?.038:.076),v+cos(t)*k,.043,.092,.024,t,i%24?(j<8?0xf35372:0xffa6b6):0xffeee3,j<8?1.016:j<13?.6:.211);
   }
  }
  for(let i=0;i<62;i++){
@@ -277,9 +243,9 @@ export function plantCourt(scene,colliders,paving,courtHeight,gateCourt){
   }
  }
  g.userData.plants=[];
- function topiary(x,z,s,type='tree'){
+ function topiary(x,z,s,type='tree',soil=null){
   g.userData.plants.push({x,z,s,type});
-  const y=floor(x,z);
+  const y=soil??floor(x,z);
   if(type==='tree'){
    for(let i=0;i<6;i++){
     const a=i*2.4,v=[x+cos(a)*.534*s,y+s*(.85+.61*rnd()),z+sin(a)*.53*s];
@@ -349,5 +315,7 @@ export function plantCourt(scene,colliders,paving,courtHeight,gateCourt){
   box(x,.693,z,.31,.19,.07,0,0x374343,-.58);box(x,.704,z+.04,.286,.149,.035,0,0xffedcc,-.58);
  }
  gateCourt?.grow({clump,topiary,trim});
+ // Tiers of clipped foliage on the two raised lawn strips flanking H1.
+ for(const side of [-1,1])topiary(23.46,-65/3.8+side*6.67,.98,'bonsai',.284);
  ctx.finish();return tick;
 }

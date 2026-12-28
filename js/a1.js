@@ -1,5 +1,5 @@
 import {signGeometry} from './khat-vong.js';
-import {courtyardGlass} from './environment/finishes.js';
+import {courtyardGlass} from './environment/finishes.js?v=31';
 import * as T from 'three';
 import {batches,attach,map,face,disc,letter,spot,star,plank,gradient,badge,slab,pi} from './court-craft.js';
 import {gardenSign} from './h1-letters.js';
@@ -88,6 +88,48 @@ function panel(g,logo,x,y,z,w,text){
  });
  face(g,x,y,z,w,1.16,tex);
 }
+// Faced return around the stair landing. Each edge has its own normals,
+// while the tile UV runs continuously in metres along the outer curve.
+function quarterLanding(g,ceramic,cap,cx,cy,cz,h){
+ const sections=28;
+ const ring=(a,r)=>[(2.9+r)*Math.sin(a),(3.50+r)*Math.cos(a)];
+ function band(y,height,width,mat){
+  const p=[],uv=[],idx=[];
+  for(let k=0;k<4;k++){
+   const start=p.length/3;
+   let last=null,u=0;
+   for(let i=0;i<=sections;i++){
+    const a=pi*.5*i/sections,outer=ring(a,width/2),inner=ring(a,-width/2);
+    if(last)u+=Math.hypot(outer[0]-last[0],outer[1]-last[1]);
+    last=outer;
+    for(const v of [k,(k+1)%4]){
+     const [x,z]=v<2?outer:inner;
+     p.push(x,((v===1||v===2) ? .5 : -.5)*height,z);
+     uv.push(u/1.36,v===k?0:(k%2?width:height)/1.36);
+    }
+    const n=start+2*i;
+    if(i)idx.push(n-2,n,n+1,n-2,n+1,n-1);
+   }
+  }
+  const shape=new T.BufferGeometry();
+  shape.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  shape.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  shape.setIndex(idx);shape.computeVertexNormals();
+  attach(g,shape,mat,cx,y,cz,0,false);
+ }
+ band(cy,h,.231,ceramic);
+ band(cy+h/2,.073,.272,cap);
+ // The exposed underside follows the same curve as the parapet.
+ const slab=new T.Shape();
+ slab.moveTo(-1.30,-2.33);slab.lineTo(-1.30,-3.54);
+ const end=Math.acos(2.33/3.54);
+ for(let i=0;i<=sections;i++){
+  const [x,z]=ring(end*i/sections,.04);slab.lineTo(x,-z);
+ }
+ slab.closePath();
+ const floor=new T.ExtrudeGeometry(slab,{depth:.19,bevelEnabled:false});
+ floor.rotateX(-pi/2);attach(g,floor,cap,cx,cy-h/2-.17,cz);
+}
 export function a1Gallery(g,L,F,z,depth,bays,logo,youth){
  g.name=g.name||'A1 · Hành lang';
  const {box,beam,ball,batch,finish}=batches(g),s=z+depth;
@@ -104,6 +146,7 @@ export function a1Gallery(g,L,F,z,depth,bays,logo,youth){
   for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)*w/1.36,uv.getY(j)*h/1.36);
   attach(g,geo,tileMat,x,y,dz,rz,false);
  }
+ const coping=new T.MeshStandardMaterial({color:0xc6cbc8,roughness:.66});
  const step=L/bays;
  for(let i=0;i<3;i++){
   const y=F*i;
@@ -124,22 +167,36 @@ export function a1Gallery(g,L,F,z,depth,bays,logo,youth){
     for(let j=0;j<=5;j++)box(u,y+2.78+.155*j,z+.208,w,.046,.129,0,wall);
    }
    box(x-1.26,y+2.688,z+.22,.45,.145,.099,0,0x244571);
-   box(x,y+3.83,z+.99,1.19,.087,.21,0,0xf6f7e8);
+   if(i===1&&j===0)face(g,x-1.26,y+2.688,z+.274,.425,.14,map(220,72,c=>letter(c,'201',110,37,58,197,'white')),0,true);
+   for(const side of [-1,1]){
+    box(x-1.26+side*.066,y+1.04,z+.331,.034,.224,.028,0,steel);
+    box(x-1.26+side*.066,y+1.04,z+.36,.015,.153,.041,0,0xd8d2b9);
+   }
+   if(i&&j%2===0){
+    const fz=z+.891,fy=y+F-.56;
+    beam([x,fy,fz],[x,y+F-.082,fz],.019,steel);
+    ball(x,fy,fz,.122,.083,.122,0,0xccccbd);
+    for(let blade=0;blade<3;blade++){
+     const a=blade*2*pi/3+j*.74;
+     box(x+.334*Math.cos(a),fy,fz-.334*Math.sin(a),.474,.021,.118,a,0xc6c7bb,.144);
+    }
+   }else{
+    box(x,y+3.83,z+.99,1.19,.087,.21,0,0xb4bbb8);
+    box(x,y+3.779,z+.99,1.14,.037,.158,0,0xfffcf1);
+   }
    box(x,y+3.724,s-.29,step,.27,.26,0,0xf6ecdd);
   }
   const h=i<2?1.415:1.08,cy=y+F-.34+h/2;
-  box(0,cy,s+.14,L+.32,h,.2,0,white);
-  tiles(0,cy,h,L+.32,s+.249);
-  box(0,cy+h/2,s+.14,L+.35,.075,.261,0,0xb6bfbd);
-  // Curved landings on the transition to the stair tower.
-  for(let j=0;j<15;j++){
-   const a=(j+.5)*pi/30,xx=L/2-3.36+Math.sin(a)*2.9,zz=s-2.58+Math.cos(a)*3.5;
-   box(xx,cy,zz,.385,h,.26,a,white);
-   box(xx,cy+h*.5,zz,.39,.067,.29,a,0xc4c7c3);
-  }
+  const mid=-(4.65+.16)/2,run=L+.16-4.65;
+  box(mid,cy,s+.14,run,h,.2,0,white);
+  tiles(mid,cy,h,run,s+.249);
+  box(mid,cy+h/2,s+.14,run,.075,.261,0,0xb6bfbd);
+  quarterLanding(g,tileMat,coping,L/2-3.36,cy,s-2.58,h);
   box(L/2-3.95,cy,s+.91,1.36,h,.23,0,white);
   box(L/2-4.65,cy,s+.54,.16,h,.81,0,white);
-  box(L/2-2.54,y+F-.139,s+.35,4.06,.37,1,0,white);
+  tiles(L/2-4.005,cy,h,1.29,s+1.03);
+  box(L/2-4.005,cy+h/2,s+.92,1.29,.073,.272,0,0xc6cbc8);
+  box(L/2-4.65,cy+h/2,s+.54,.20,.073,.81,0,0xc6cbc8);
  }
  tiles(-L/2,8.397,9.11,.57,s+.255);
  box(-L/2,8.389,s+.085,.55,9.09,.31,0,white);

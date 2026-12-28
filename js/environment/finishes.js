@@ -43,16 +43,23 @@ export function courtyardGlass(){
   return reflect(new T.MeshStandardMaterial({name:'Kính sân trong',metalness:.26,roughness:.185}),poolProbe(),.94);
 }
 export function pondSurface(map){
-  const mat=reflect(new T.MeshStandardMaterial({name:'Mặt hồ sen',map,transparent:true,opacity:.763,
-    depthWrite:false,roughness:.143,metalness:.15}),poolProbe(),1.57);
+  const mat=reflect(new T.MeshStandardMaterial({name:'Mặt hồ sen',map,transparent:true,opacity:.636,
+    depthWrite:false,roughness:.192,metalness:.24}),poolProbe(),1.27);
   const clock={value:0};
   mat.onBeforeCompile=s=>{
     s.uniforms.clockPond=clock;s.uniforms.rippleMap={value:plaster()};
     s.fragmentShader='uniform float clockPond; uniform sampler2D rippleMap;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       vec2 aPond=vMapUv*vec2(.47,.89)+vec2(.036,-.021)*clockPond;
       vec2 bPond=vMapUv.yx*vec2(.63,.48)+vec2(.017,.027)*clockPond;
-      vec2 slopes=.080*(texture2D(rippleMap,aPond).rg+texture2D(rippleMap,bPond).gr-1.);
+      vec2 slopes=.057*(texture2D(rippleMap,aPond).rg+texture2D(rippleMap,bPond).gr-1.);
+      vec2 basin=vMapUv*1.887;
+      float ring=length(basin-vec2(6.2,16.5));
+      float wake=cos(47.*ring-5.*clockPond)*exp(-1.1*ring);
+      float wave=sin(basin.x*22.+clockPond*1.4+sin(7.*basin.y))*cos(basin.y*26.+clockPond*1.9);
+      slopes+=.019*vec2(wave,wake+wave*.7);
       normal=normalize(normal+mat3(viewMatrix)*vec3(slopes.x,0.,slopes.y));
+      diffuseColor.rgb*=.96+.035*wave+.061*wake;
+      diffuseColor.a+=.19*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
     `);
   };
   return {mat,clock};

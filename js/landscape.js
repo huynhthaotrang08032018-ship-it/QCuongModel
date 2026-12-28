@@ -3,9 +3,9 @@ import {inExit,palmBeds,point} from './exit-plan.js';
 import {pottery} from './b-details.js';
 import {crownLayout} from './garden-spacing.js';
 import {plan as legacyPlan} from './khat-vong.js';
-import {palms} from './avenue-life.js';
+import {palms} from './avenue-life.js?v=30';
 import {randomSource,instances,canvasMap} from './garden-utils.js';
-import {growTrees,livingLeaves,courtyardPlanting} from './foliage.js';
+import {growTrees,livingLeaves,courtyardPlanting} from './foliage.js?v=31';
 
 export function plantCampus({THREE:T,scene,rowPlan,kvPlan=legacyPlan,S,X,Z,insideCampus,campusOutline,
   inField,blocked,colliders,paving,MOBILE,createTreeShadows}) {

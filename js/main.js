@@ -1,22 +1,24 @@
+import {campusSound} from './environment/foley.js';
 import {instances as fixtureBatch} from './garden-utils.js';
 import {standRoof} from './stand-roof.js?v=28';
 import {sideH1,gateGarden} from './h1-side.js?v=28';
-import {makeParking,parkingMaps} from './parking-hall.js?v=27';
+import {makeParking,parkingMaps} from './parking-hall.js?v=30';
 import {parkingAngles,insideNX} from './parking-plan.js?v=26';
 import {buildExit} from './exit-a4.js';
 import {uv as exitUV,point as exitPoint,towerBase} from './exit-plan.js';
 import {updateA4,mountA4,placeA4Court,anglesA4} from './a4.js';
 import {ranges} from './environment/range.js';
-import {buildingFinish,updateFinish,groundContact} from './environment/finishes.js';
-import {makeGateGarden} from './gate-garden.js';
-import {finishCourt} from './h1-court.js?v=26';
-import {buildCeremony} from './h1-ceremony.js?v=26';
+import {buildingFinish,updateFinish,groundContact} from './environment/finishes.js?v=31';
+import {scan,gardenFloor,loadPlants,fieldReady} from './environment/field.js';
+import {makeGateGarden} from './gate-garden.js?v=31';
+import {finishCourt} from './h1-court.js?v=30';
+import {buildCeremony} from './h1-ceremony.js?v=31';
 import {readyB,shadeB,bSun} from './b-daylight.js';
 import {moveEntry,prepareRoute,registerB1,sportsEntrance} from './promenade.js';
 import {signText,loadVietnamese,family as FF} from './vietnamese.js';
-import {plantCourt} from './lotus-garden.js?v=29';
-import {welcome,shadeWalk} from './a1.js';
-import {studentOffice,learningCentre} from './h1-west.js?v=28';
+import {plantCourt} from './lotus-garden.js?v=31';
+import {welcome,shadeWalk} from './a1.js?v=31';
+import {studentOffice,learningCentre} from './h1-west.js?v=31';
 import {hasH3,mountH3,stepH3,h3Plan,h3Navigation} from './h3-blender.js';
 import {makeTower,plan as originalPlan} from './khat-vong.js';
 import {buildRowB} from './row-b.js?v=27';
@@ -29,13 +31,13 @@ import {buildFutsalHall} from './futsal-hall.js';
 import {createBadminton} from './badminton.js';
 import {decorateFacade} from './futsal-facade.js';
 import * as THREE from 'three';
-import {buildPaving} from './paving.js?v=29';
+import {buildPaving} from './paving.js?v=30';
 import {buildCourts} from './courts.js';
-import {forestTrees} from './foliage.js';
+import {forestTrees} from './foliage.js?v=31';
 import {parkingAreas} from './parking.js?v=26';
-import {plantCampus} from './landscape.js?v=29';
+import {plantCampus} from './landscape.js?v=31';
 import {buildRiverbank,inRiver} from './riverbank.js';
-import {h1Exterior,academicWing} from './flycam-architecture.js?v=28';
+import {h1Exterior,academicWing} from './flycam-architecture.js?v=31';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {createCampusSky, lightCampus, createReflectionMap, createTreeShadows} from './campus-visuals.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -120,6 +122,7 @@ const ASSET={ h3blend:"models/h3.glb", promenade:"models/promenade.glb", "chglb"
 const b64Of=u=>{const el=document.getElementById(u.slice(1));if(!el)throw new Error('thiếu '+u);return el.textContent.trim()};
 const loadBuf=u=>{const b=atob(b64Of(u)),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer};
 const gltfLoader=new GLTFLoader();
+const plantsReady=loadPlants(gltfLoader).then(m=>{window.DTHULoad.step('cây bụi',!m);return m});
 async function loadModel(id, label, track=true){
   let failed=false;
   try{
@@ -160,7 +163,7 @@ const profileTask=gltfLoader.loadAsync('models/h3-detail.glb').then(v=>v.scene).
   console.warn('Thiếu gờ cửa H3',e);return null;
 });
 const ROAD_STYLE=new URLSearchParams(location.search).get('road')||'vien';
-const roadImages={asphalt:'rdasphalt',tile:'rdtile',tileh:'rdtileh',nor:'asphaltnor',rou:'asphaltrou'};
+const roadImages={asphalt:'rdasphalt',tile:'rdtile',tileh:'rdtileh'};
 // Map models, textures and fonts can load independently. Accessories are kept
 // available at the first interactive frame, and the decorative garden loads later.
 const [[basic,player,BK,GA,A1T,h3Models,routeNodes],[balo,thermos,cardModel,NNTH,SANBONG],
@@ -314,7 +317,10 @@ function ringCol(x,z,r,n,o,gap){for(let k=0;k<n;k++){const t=(k+.5)/n*Math.PI*2,
 function walkH(w,x,z){const dx=x-w.x,dz=z-w.z;if(dx*dx+dz*dz>w.R*w.R)return null;if(w.cr)return dx*dx+dz*dz<=(w.cr+.06)**2?w.y0:null;const c=Math.cos(w.a),s=Math.sin(w.a),u=dx*c-dz*s,v=dx*s+dz*c;
   if(Math.abs(u)>w.hw+.06||Math.abs(v)>w.hd+.06)return null;if(w.y1===w.y0)return w.y0;   // chồng mép 6 cm: không rơi qua đường nối giữa 2 mặt sàn
   const t=Math.min(1,Math.max(0,w.ax==='x'?(u+w.hw)/(2*w.hw):(v+w.hd)/(2*w.hd)));return w.y0+(w.y1-w.y0)*t}
-function pushOut(c,x,z,r){const ct=Math.cos(c.r),st=Math.sin(c.r),dx=x-c.x,dz=z-c.z,lx=dx*ct-dz*st,lz=dx*st+dz*ct;
+let h1Event=null;
+function pushOut(c,x,z,r){
+  if(c.h1Event&&!h1Event?.visible)return null;
+  const ct=Math.cos(c.r),st=Math.sin(c.r),dx=x-c.x,dz=z-c.z,lx=dx*ct-dz*st,lz=dx*st+dz*ct;
   const qx=Math.max(-c.hw,Math.min(c.hw,lx)),qz=Math.max(-c.hd,Math.min(c.hd,lz)),ex=lx-qx,ez=lz-qz,d2=ex*ex+ez*ez;
   const inside=Math.abs(lx)<c.hw&&Math.abs(lz)<c.hd;if(d2>=r*r&&!inside)return null;
   let nx,nz,pen;
@@ -335,7 +341,10 @@ function grassMat(){const c=document.createElement('canvas');c.width=c.height=51
  for(let i=0;i<11000;i++){k.strokeStyle=i%3?'rgba(42,77,35,.16)':'rgba(195,188,110,.25)';k.lineWidth=.7;k.beginPath();const x=Math.random()*512,y=Math.random()*512;k.moveTo(x,y);k.lineTo(x+Math.random()*2-1,y-1-Math.random()*4);k.stroke()}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(492,492);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  const grass=new THREE.MeshStandardMaterial({map:t,roughness:1,bumpMap:t,bumpScale:.035});
+ const turfScan=scan('turf');
  grass.onBeforeCompile=shader=>{
+   shader.uniforms.turfScan={value:turfScan};
+   shader.fragmentShader='uniform sampler2D turfScan;\n'+shader.fragmentShader;
    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 groundPosition;')
      .replace('#include <begin_vertex>','#include <begin_vertex>\ngroundPosition = position.xy;');
    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 groundPosition;')
@@ -346,6 +355,10 @@ function grassMat(){const c=document.createElement('canvas');c.width=c.height=51
        float speckle=clamp(11.*turf.r-1.12,.24,1.4);
        float wear=.5+.5*cos(2.5*p.x+sin(p.y*4.1))*sin(p.y*2.8+p.x*.9);
        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.77,.695,.78)*(.57+speckle*.48)+vec3(.045,.027,.007)*wear,gardenMask);
+       vec3 sod=texture2D(turfScan,p*.435).rgb;
+       float grainL=clamp(dot(sod,vec3(.24,.67,.09))/.243,.23,2.2);
+       diffuseColor.rgb*=mix(1.,grainL,.51);
+       diffuseColor.rgb=mix(diffuseColor.rgb,sod*vec3(.46,.94,.37),.135);
        float slope = sin(dot(p, vec2(0.028, 0.033))) * sin(dot(p, vec2(0.013, -0.056)));
        float patches = 0.5 + 0.5 * sin(dot(p, vec2(0.21, 0.11)) + slope * 3.2);
        diffuseColor.rgb *= mix(vec3(0.7, 0.76, 0.66), vec3(1.15, 1.10, 0.96), 0.56 + slope * 0.23 + patches * 0.15);`);
@@ -871,7 +884,7 @@ box(interior,1.6,2.6,.75,-19,1.68,8,M.red); // vending machine
 // plinth, entrance portal and canopy
 box(exterior,W+.5,.35,D+.5,0,4.4,0,M.red); for(let x of [-20.2,20.2])box(exterior,1.1,4.3,.8,x,2.25,12.3,M.dark);
 // The ceremonial steps, ramp and portal are built together at world scale.
-buildCeremony(scene,logoTex,addCol,addWalk);
+h1Event=buildCeremony(scene,logoTex,addCol,addWalk);
 // Building upper levels: facade on all four sides, glazed windows, vertical ribs
 const topY=H+5*F;
 // Hollow exterior shell: upper interiors and floors remain accessible.
@@ -2374,6 +2387,7 @@ const gateCourt=makeGateGarden({scene,colliders,mergeStatic,reflectionMap,model:
 const landscape=plantCampus({THREE,scene,rowPlan,kvPlan,S,X,Z,ROADS,insideCampus,campusOutline,
   inField,blocked,colliders,paving,MOBILE,createTreeShadows});
 welcome(scene,logoTex,colliders);shadeWalk(scene,colliders);const courtHeight=finishCourt(scene,logoTex,rowPlan,addCol);const westPool=plantCourt(scene,colliders,paving,courtHeight,gateCourt);
+const updatePlants=gardenFloor(scene,await plantsReady,landscape.clearance,gateCourt,paving,courtHeight,MOBILE);
 const T=landscape.trees,dm=new THREE.Object3D();
 let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
 // Group distant vegetation in spatial tiles so the renderer can cull it.
@@ -2526,6 +2540,14 @@ function useLens(fov){
 function prepareView(name){
   useLens(name==='condao'?(camera.aspect<.8?68:49):h3Lens[name]||46);
   viewName=name;
+  // Keep the west entrance clear on ordinary days. Event cameras opt in
+  // to the 2026 set, including its walk and route-planning obstacles.
+  const graduation=['letraobang','banghoa','thamdo'].includes(name);
+  if(h1Event&&h1Event.visible!==graduation){
+    h1Event.visible=graduation;
+    NG.blk=null;
+    renderer.shadowMap.needsUpdate=true;
+  }
   const pitchGround=name==='flyseat'||name==='flylobby';
   controls.minDistance=pitchGround||Object.hasOwn(courtAngles,name)||['caheo','cuahang'].includes(name)?3:15;
   walkPreset=REG.find(r=>r.n===entryViews[name])||null;
@@ -3625,7 +3647,7 @@ document.getElementById('cwalk').onclick=()=>{if(sel)navTo(sel)};document.getEle
 // ===== T06: dẫn đường đi bộ – lưới đi được dựng từ chính colliders của nhân vật, A* 8 hướng, tuyến vẽ trên mặt đất + minimap =====
 const NG={x0:-300,z0:-160,cs:1,w:601,h:279,blk:null,near:null};let nav=null,navHideT=0;
 function navGrid(){if(NG.blk)return NG;const W=NG.w,H=NG.h,b=new Uint8Array(W*H),m=.55,t0=performance.now();
-  for(const c of colliders){const R=Math.hypot(c.hw,c.hd)+m,i0=Math.max(0,Math.floor((c.x-R-NG.x0)/NG.cs)),i1=Math.min(W-1,Math.ceil((c.x+R-NG.x0)/NG.cs)),j0=Math.max(0,Math.floor((c.z-R-NG.z0)/NG.cs)),j1=Math.min(H-1,Math.ceil((c.z+R-NG.z0)/NG.cs)),ct=Math.cos(c.r),st=Math.sin(c.r);
+  for(const c of colliders){if(c.h1Event&&!h1Event?.visible)continue;const R=Math.hypot(c.hw,c.hd)+m,i0=Math.max(0,Math.floor((c.x-R-NG.x0)/NG.cs)),i1=Math.min(W-1,Math.ceil((c.x+R-NG.x0)/NG.cs)),j0=Math.max(0,Math.floor((c.z-R-NG.z0)/NG.cs)),j1=Math.min(H-1,Math.ceil((c.z+R-NG.z0)/NG.cs)),ct=Math.cos(c.r),st=Math.sin(c.r);
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const dx=NG.x0+i*NG.cs-c.x,dz=NG.z0+j*NG.cs-c.z,lx=dx*ct-dz*st,lz=dx*st+dz*ct,ex=Math.max(0,Math.abs(lx)-c.hw),ez=Math.max(0,Math.abs(lz)-c.hd);if(ex*ex+ez*ez<m*m)b[j*W+i]=1}}
   const nr=new Uint8Array(W*H);for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){const k=j*W+i;if(!b[k]&&(b[k-1]||b[k+1]||b[k-W]||b[k+W]))nr[k]=1}
   NG.blk=b;NG.near=nr;
@@ -3977,15 +3999,17 @@ bgm.addEventListener('ended',()=>{if(musicRandom)selectMusic(chooseRandom(),sndO
 
 // Âm lượng / tắt tiếng đi qua Web Audio (bgm → GainNode → loa, + luồng ghi khi quay phim): trên WebView Android/iOS thuộc tính volume
 // của <audio> có thể bị bỏ qua, và khi nhạc đã đi qua Web Audio thì chỉ GainNode mới đổi được âm lượng. Tạo đồ thị ở lần chạm đầu.
-let AUD=null,BGM_VOL=.45;
+let AUD=null,BGM_VOL=.45,fieldSound=null;
 function audGraph(){if(AUD)return AUD;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
   const ctx=new AC(),src=ctx.createMediaElementSource(bgm),g=ctx.createGain(),dst=ctx.createMediaStreamDestination();src.connect(g);g.connect(ctx.destination);g.connect(dst);
-  AUD={ctx,g,dst};applyBgmVol();return AUD}catch(e){return null}}
+  AUD={ctx,g,dst};applyBgmVol();
+  fieldSound=campusSound(AUD,(x,z)=>JB.gt>.07||paving.paved(x*S+1024,z*S+600));
+  return AUD}catch(e){return null}}
 function applyBgmVol(){const v=sndOn?Math.max(0,Math.min(1,BGM_VOL)):0;
   if(AUD){bgm.volume=1;AUD.g.gain.setTargetAtTime(v,AUD.ctx.currentTime,.03)}else bgm.volume=v;   // không nhân 2 lần (volume × gain)
   if(v===0&&!bgm.paused)bgm.pause()}
 window.setBgmVolume=(v,gesture)=>{BGM_VOL=v;applyBgmVol();if(v>0)sndPlay(gesture)};   // gọi từ Cài đặt › Âm lượng
-function sndUI(){sndB.innerHTML=icon(sndOn?'audio':'silent');sndB.classList.toggle('off',!sndOn);sndB.setAttribute('aria-label',sndOn?'Tắt nhạc nền':'Bật nhạc nền');sndB.title=(sndOn?'Tắt':'Bật')+' nhạc nền (phím M)';musicNotify()}
+function sndUI(){sndB.innerHTML=icon(sndOn?'audio':'silent');sndB.classList.toggle('off',!sndOn);sndB.setAttribute('aria-label',sndOn?'Tắt âm thanh':'Bật âm thanh');sndB.title=(sndOn?'Tắt':'Bật')+' âm thanh (phím M)';musicNotify()}
 let sndStarted=false,sndTried=false;
 let PK_MUSIC=false;   // đang chơi minigame: nhạc nền chính không được phát (kể cả khi bấm 🔊, đổi bài, hết bài)
 function sndPlay(gesture){if(PK_MUSIC||!sndOn||document.hidden||BGM_VOL<=0)return;const A=gesture?audGraph():AUD;if(A&&A.ctx.state==='suspended')A.ctx.resume().catch(()=>{});
@@ -4561,6 +4585,7 @@ document.addEventListener('visibilitychange',()=>{
   animeMe=animeCast.attach(me,{fem:me.userData.fem??PGEN==='f',hero:true,skin:me.userData.skin,hair:me.userData.hair,outfit:WARD?.cur||'school',style:0,seed:90});
   animeMe.state=animeState;npcs.forEach((n,i)=>add(n.p,i,false));chat.forEach((p,i)=>add(p,npcs.length+i,true));
 }catch(e){console.warn('Dùng lại sinh viên cũ',e);try{animeCast?.dispose({sources:true})}catch(_){}animeCast=animeMe=null}}
+window.DTHULoad.step('vật liệu sân vườn',!await fieldReady());
 renderer.setAnimationLoop(now=>{
   if(document.hidden)return;
   const cap=window.__gfx?.cap;
@@ -4634,7 +4659,9 @@ renderer.setAnimationLoop(now=>{
     const s=m.boundingSphere;
     m.visible=!scene.fog||camera.position.distanceToSquared(s.center)<(s.radius+scene.fog.far+12)**2;
   }
-  landscape.update(camera,t);gateCourt.update(camera,t);updateRange(camera);if(Math.abs(camera.position.x-5)<39&&Math.abs(camera.position.z+19)<39)westPool(t);
+  landscape.update(camera,t);gateCourt.update(camera,t,SUN_EL);updateRange(camera);updatePlants(camera,t);if(Math.abs(camera.position.x-5)<39&&Math.abs(camera.position.z+19)<39)westPool(t);
+  fieldSound?.(camera,me.position,walk&&!BIKE?.riding&&!JB.sit&&JB.y===0,
+    sndOn&&BGM_VOL>0&&!PK.on&&!BD.on,walkT);
   updatePostmarks(camera,t,walk&&!PK.on&&!BD.on,SUN_EL<.08,play.got,window.__gfx.low);
   play.refresh(t);
   updateFence(camera);
@@ -4666,9 +4693,12 @@ renderer.setAnimationLoop(now=>{
   // Limit the correction to daylight and restore light state even after a failed frame.
   const overhead=THREE.MathUtils.smoothstep(camera.position.y,14,49)*THREE.MathUtils.smoothstep(SUN_EL,.28,.72);
   const direct=sun.intensity,diffuse=hemi.intensity,bounce=courtyardFill.intensity;
-  sun.intensity*=1+.405*overhead;
-  hemi.intensity*=1-.35*overhead;
-  courtyardFill.intensity*=1-.36*overhead;
+  // Sharper shade at foot level without brightening the shaded parking hall.
+  const sunlight=THREE.MathUtils.smoothstep(SUN_EL,.24,.69)*(1-THREE.MathUtils.smoothstep(camera.position.y,7,18))*
+    (insideNX(camera.position.x,camera.position.z)?0:1);
+  sun.intensity*=1+.405*overhead+.21*sunlight;
+  hemi.intensity*=1-.35*overhead-.115*sunlight;
+  courtyardFill.intensity*=1-.36*overhead-.16*sunlight;
   try{renderer.render(scene,camera)}
   finally{
     sun.intensity=direct;hemi.intensity=diffuse;courtyardFill.intensity=bounce;

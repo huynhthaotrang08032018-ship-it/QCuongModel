@@ -1,8 +1,10 @@
+import {spillways} from './environment/falls.js';
+import {weathered} from './environment/field.js';
 // DThU, vườn tượng và lối ra Cổng A. Axes +Z toward the street, −X toward building A.
 // Timecodes refer to the 102.97 s walk. Coordinates below are in existing world metres.
 import * as T from 'three';
 import {canvasMap,randomSource,instances} from './garden-utils.js';
-import {bark} from './foliage.js';
+import {bark} from './foliage.js?v=31';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const pi=Math.PI,tau=2*pi,{sin,cos,hypot}=Math;
 const G=[41.85,39.9],F=[56.68,50.72],APRON=.112,PAVEMENT=.207;
@@ -61,6 +63,8 @@ export function makeGateGarden({scene,colliders,mergeStatic,reflectionMap,model,
        basalt=stone(0x3a4146),ivory=stone(0xe3ded6),brick=stone(0xe25443),black=surface(0x353334),
        path=stone(0xdedddd,tile),floor=stone(0xf0f0f0,slate),wash=surface(0xe3bd62),white=surface(0xf6f7f4),
        brass=surface(0xbb924c,{metalness:.48,roughness:.41,envMap:reflectionMap,envMapIntensity:.6});
+ weathered(path,'stone',2.52,.68,.49);
+ weathered(floor,'stone',2.54,.54,.33);
  const put=(g,geo,m,x=0,y=0,z=0,cast=true)=>{
    const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.receiveShadow=true;o.castShadow=cast;g.add(o);return o;
  };
@@ -296,7 +300,8 @@ export function makeGateGarden({scene,colliders,mergeStatic,reflectionMap,model,
  }
  ball(fountain,lip,0,3.124,0,.144,.145,.144);
  mergeStatic(fountain,50);
- const jets=new T.Group();fountain.add(jets);const foam=new T.MeshBasicMaterial({color:0xe9fcff,transparent:true,opacity:.68,depthWrite:false});
+ const spill=spillways(fountain,levels,pool);
+ const jets=new T.Group();fountain.add(jets);const foam=new T.MeshBasicMaterial({color:0xe9fcff,transparent:true,opacity:.49,depthWrite:false});
  const drops=[],ripples=[];
  for(let k=0;k<2;k++){
   const a=k*pi+1.425,xx=1.228*sin(a),zz=1.228*cos(a);
@@ -584,8 +589,9 @@ export function makeGateGarden({scene,colliders,mergeStatic,reflectionMap,model,
  seated(pair,-.352,.88,.311,true);seated(pair,.334,1.21,-.267,false);
  shade.finish();
  mergeStatic(land,100);mergeStatic(detail,100);
- function update(camera,t){
+ function update(camera,t,el){
    const dst=hypot(camera.position.x-F[0],camera.position.z-F[1]);
+   spill(t,dst,el);foam.opacity=.16+.35*T.MathUtils.smoothstep(el,-.12,.56);
    jets.visible=dst<52;detail.visible=dst<85;
    if(!jets.visible)return;
    for(let i=0;i<drops.length;i++){

@@ -1,3 +1,4 @@
+import {weathered} from './environment/field.js';
 // Nhà xe sinh viên số 1. Positions in (x, distance down aisle, height).
 import * as T from 'three';
 import {leafSpray} from './foliage.js';
@@ -404,6 +405,8 @@ export function makeParking(scene,{addCol,addWalk,maps,REG}){
    `);
   }
  }
+ weathered(deck,'concrete',3.85,.43,.34);
+ weathered(paving,'stone',2.65,.42,.29);
  // A local, daylight-only exposure adjustment. The scene's original fog
  // is restored immediately after each draw, also when switching cameras.
  const local=new T.Vector3(),mist=new T.Fog(0xe4f0f8,3,34);

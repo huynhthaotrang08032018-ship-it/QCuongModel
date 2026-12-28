@@ -3,7 +3,7 @@
 import * as T from 'three';
 import {batches,attach,map,face,letter,spot,plank,gradient,badge,pi} from './court-craft.js';
 import {randomSource} from './garden-utils.js';
-import {leafSpray} from './foliage.js';
+import {leafSpray} from './foliage.js?v=31';
 import {stageSign} from './h1-letters.js';
 const navy='#143762',wine='#b51b37',white=0xf7f4e7,ink=0x303234;
 function artwork(logo,banner){
@@ -97,7 +97,7 @@ function stone(n=512){
   for(let i=0;i<48000;i++)c.fillStyle=i%2?'#eadfbf2e':'#0e101b36',c.fillRect(rng()*n,rng()*n,rng()*2+.3,rng()*1.76+.45);
  });
 }
-function entrance(g,b,addWalk,addCol,logo){
+function entrance(g,b,addWalk,addCol,logo,event,decor){
  const {box,rod}=b;
  // The six nosings share exact depths and heights with the walkable surfaces.
  const run=.334,rise=.093,lip=4.634;
@@ -108,15 +108,15 @@ function entrance(g,b,addWalk,addCol,logo){
    const h=.196+(6-i)*rise,d=lip+(i+.5)*run;
    attach(g,new T.BoxGeometry(8.96,h-.155,run),stairMat,0,(h+.155)/2,d);
    box(0,h-.018,d+run*.5,8.971,.036,.033,0,0x514147);
-   box(0,h+.009,d,1.188,.019,run+.015,0,red);
-   box(0,h-rise*.5,d+run*.5+.022,1.188,rise+.009,.014,0,red);
+   decor.box(0,h+.009,d,1.188,.019,run+.015,0,red);
+   decor.box(0,h-rise*.5,d+run*.5+.022,1.188,rise+.009,.014,0,red);
    addWalk(g,0,d,4.48,run*.5,h+.008);
  }
- box(0,.204,7.387,1.189,.017,1.494,0,red);
+ decor.box(0,.204,7.387,1.189,.017,1.494,0,red);
  function incline(x,w,z1,z2,h1,h2,tint,carpet=false){
    const len=z2-z1,t=-Math.atan2(h2-h1,len),d=(z2+z1)/2;
    box(x,(h1+h2)/2-.033,d,w,.066,Math.hypot(len,h1-h2),0,tint,t);
-   if(carpet)box(0,(h1+h2)/2+.01,d,1.189,.017,Math.hypot(len,h1-h2),0,red,t);
+   if(carpet)decor.box(0,(h1+h2)/2+.01,d,1.189,.017,Math.hypot(len,h1-h2),0,red,t);
    addWalk(g,x,d,w/2,len/2,h1,h2);
  }
  incline(0,9.88,-.201,lip,.449,.754,0x968f8f,true);
@@ -127,19 +127,19 @@ function entrance(g,b,addWalk,addCol,logo){
    addWalk(g,side*7.376,1.71,2.43,1.919,.447);
    box(side*6.855,.217,4.913,4.363,.134,2.578,0,0x4d7932);
    addWalk(g,side*6.855,4.913,2.182,1.289,.277);
-   box(side*6.898,1.935,5.776,4.4,3.297,.105,0,0x607a94);
-   addCol(g,side*6.898,5.774,2.212,.141);
+   decor.box(side*6.898,1.935,5.776,4.4,3.297,.105,0,0x607a94);
+   addCol(g,side*6.898,5.774,2.212,.141,{h1Event:true});
    for(const xx of [-1.947,1.947]){
      const x=side*6.898+xx;
-     box(x,1.865,5.67,.072,3.19,.068,0,0x3a4e5e);
-     b.beam([x,2.211,5.693],[x,.316,4.651],.027,0x586476);
+     decor.box(x,1.865,5.67,.072,3.19,.068,0,0x3a4e5e);
+     decor.beam([x,2.211,5.693],[x,.316,4.651],.027,0x586476);
    }
  }
  const screen=artwork(logo,false);
- for(const side of [-1,1])face(g,side*6.898,1.935,5.844,4.394,3.293,screen);
- face(g,0,3.762,4.925,5.831,1.158,artwork(logo,true));
- box(0,3.761,4.89,5.846,1.175,.057,0,0x33465a);
- for(let j=0;j<5;j++)rod(j*1.372-2.744,4.586,4.86,.011,.566,.011,0,0x42505a);
+ for(const side of [-1,1])face(event,side*6.898,1.935,5.844,4.394,3.293,screen);
+ face(event,0,3.762,4.925,5.831,1.158,artwork(logo,true));
+ decor.box(0,3.761,4.89,5.846,1.175,.057,0,0x33465a);
+ for(let j=0;j<5;j++)decor.rod(j*1.372-2.744,4.586,4.86,.011,.566,.011,0,0x42505a);
  // The two side approaches are washed pebble aggregate, rather than stairs.
  const rn=randomSource(4172);
  const pebbles=map(512,512,(c,w,h)=>{
@@ -311,12 +311,15 @@ function entrance(g,b,addWalk,addCol,logo){
  }
 }
 export function buildCeremony(scene,logo,addCol,addWalk){
- const g=new T.Group();g.name='H1 · Lễ trao bằng năm 2026';g.position.set(27.91,0,-65/3.8);g.rotation.y=-pi/2;scene.add(g);
- const b=batches(g);
- entrance(g,b,addWalk,addCol,logo);
- stageSign(g,b);
- flowerStands(b,g);
- for(const [x,z] of [[-4.827,6.304],[4.744,6.55],[8.938,6.485],[-8.707,6.26]])addCol(g,x,z,.319,.284);
- addCol(g,6.643,8.138,2.321,.223);
- b.finish();
+ const g=new T.Group();g.name='H1 · Sảnh và bậc tam cấp';g.position.set(27.91,0,-65/3.8);g.rotation.y=-pi/2;scene.add(g);
+ const event=new T.Group();event.name='H1 · Lễ trao bằng năm 2026';g.add(event);
+ const b=batches(g),decor=batches(event);
+ entrance(g,b,addWalk,addCol,logo,event,decor);
+ stageSign(event,decor);
+ flowerStands(decor,event);
+ for(const [x,z] of [[-4.827,6.304],[4.744,6.55],[8.938,6.485],[-8.707,6.26]])addCol(g,x,z,.319,.284,{h1Event:true});
+ addCol(g,6.643,8.138,2.321,.223,{h1Event:true});
+ b.finish();decor.finish();
+ event.visible=false;
+ return event;
 }

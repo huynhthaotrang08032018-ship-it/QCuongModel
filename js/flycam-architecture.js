@@ -1,5 +1,5 @@
 import {signText} from './vietnamese.js';
-import {a1Gallery} from './a1.js';
+import {a1Gallery} from './a1.js?v=31';
 import * as T from 'three';
 import {canvasMap,randomSource} from './garden-utils.js';
 

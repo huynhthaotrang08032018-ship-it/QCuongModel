@@ -79,19 +79,11 @@ export function livingLeaves(T,kind,wind) {
   return mat;
 }
 
+import {scan} from './environment/field.js';
 export function bark(T) {
-  const rnd=randomSource(391);
-  const map=canvasMap(T,256,(c,n)=>{
-    c.fillStyle='#725341';c.fillRect(0,0,n,n);
-    for(let j=0;j<2100;j++){
-      const x=rnd()*n,y=rnd()*n;
-      c.strokeStyle=j%3?'rgba(49,38,27,.24)':'rgba(223,192,144,.33)';
-      c.lineWidth=.4+rnd()*2.7;c.beginPath();c.moveTo(x,y);
-      c.quadraticCurveTo(x+rnd()*7-3,y-11,x+rnd()*6-3,y-3-rnd()*30);c.stroke();
-    }
-  });
-  map.wrapS=map.wrapT=T.RepeatWrapping;
-  return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.026,roughness:.96});
+  const get=s=>scan('camphor'+s,1,2);
+  return new T.MeshStandardMaterial({map:get(''),color:0xb7babc,normalMap:get('-n'),
+    normalScale:new T.Vector2(.84,.84),roughnessMap:get('-r'),roughness:1});
 }
 
 import {crownFit} from './garden-spacing.js';

@@ -1,3 +1,4 @@
+import {weathered} from './environment/field.js';
 // Finishes and planting in the court. X points from the road towards H1.
 // The UVs are tied to world metres, including the radiused inside corners.
 import * as T from 'three';
@@ -119,6 +120,8 @@ export function finishCourt(scene,logo,rowPlan,addCol){
  const g=new T.Group();g.name='Sân trước H1 · Nền bê tông và gạch hoa';scene.add(g);
  const levels=[];
  const b=batches(g),{box}=b,concrete=surfacePaint(false),rose=surfacePaint(true);
+ weathered(concrete,'concrete',4.25,.42,.28);
+ weathered(rose,'stone',2.61,.53,.39);
  function patch(s,m,h){
   const geo=new T.ShapeGeometry(s,32);
   attach(g,geo.rotateX(-pi/2),m,0,h,0,0,false);

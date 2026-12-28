@@ -1,3 +1,4 @@
+import {scan} from './environment/field.js';
 import {inExit,isDrive,trimStreet,roadRing,point,bounds,roundTowerApron,towerBase,towerRadius} from './exit-plan.js';
 import {asphalt as rawRoad,sidewalk as rawWalk,outer,court,islands} from './paving-data.js';
 import {instances,randomSource,canvasMap} from './garden-utils.js';
@@ -42,10 +43,13 @@ export function buildPaving({THREE:T,scene,rowPlan,ROADS,RFLAT,RD,S,X,Z,MOBILE,s
   }
   const roadMaterial=new T.MeshStandardMaterial({
     color:RD.asphalt?new T.Color(2.08,1.98,1.91):0x474949,map:tex(RD.asphalt,4.6,true),
-    normalMap:tex(RD.nor,5.8),normalScale:new T.Vector2(.32,.32),
-    roughnessMap:tex(RD.rou,8.3),roughness:style==='pbr'?.84:.98
+    normalMap:scan('asphalt-n',1/4.6),normalScale:new T.Vector2(.44,.44),
+    roughnessMap:scan('asphalt-r',1/4.6),roughness:style==='pbr'?.84:.98
   });
+  const roadScan=scan('asphalt');
   if(RD.asphalt)roadMaterial.onBeforeCompile=shader=>{
+    shader.uniforms.roadScan={value:roadScan};
+    shader.fragmentShader='uniform sampler2D roadScan;\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
     vec4 aggregate=texture2D(map,vMapUv);
     vec3 worn=texture2D(map,mat2(.43,.21,-.21,.43)*vMapUv).rgb;
@@ -64,6 +68,11 @@ export function buildPaving({THREE:T,scene,rowPlan,ROADS,RFLAT,RD,S,X,Z,MOBILE,s
     vec3 tar=mix(diffuseColor.rgb,vec3(.097,.092,.089),.43);
     tar*=vec3(1.14,1.094,1.04)*(.91+clamp(cracks*2.3,.0,.32)-.069*wear-.25*lip);
     diffuseColor.rgb=mix(diffuseColor.rgb,tar,strip);
+    vec3 roadGrain=texture2D(roadScan,vMapUv).rgb;
+    vec3 rotated=texture2D(roadScan,mat2(.57,.82,-.82,.57)*vMapUv*.74).rgb;
+    float mixGrain=.22+.16*cos(.37*road.x+.21*road.y);
+    vec3 aggregateRatio=mix(roadGrain,rotated,mixGrain)/vec3(.112,.110,.098);
+    diffuseColor.rgb*=mix(vec3(1.),clamp(aggregateRatio,vec3(.12),vec3(2.2)),.82);
 
     `);
   };

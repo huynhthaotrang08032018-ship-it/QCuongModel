@@ -1,3 +1,4 @@
+import {scan} from './environment/field.js';
 import * as T from 'three';
 import {instances,randomSource,canvasMap} from './garden-utils.js';
 
@@ -79,21 +80,9 @@ import {crownFit} from './garden-spacing.js';
 export function palms(scene,points,colliders,layout){
   const group=new T.Group();group.name='Cau cảnh';group.userData.noGround=true;scene.add(group);
   const rnd=randomSource(265),mat=new T.MeshStandardMaterial({roughness:.91});
-  const barkMap=canvasMap(T,512,(c,s)=>{
-    const random=randomSource(39);
-    c.fillStyle='#9f9c91';c.fillRect(0,0,s,s);
-    for(let k=0;k<76;k++){
-      const y=k*6.75+random()*1.22;
-      c.fillStyle=k%4?'#776f67':'#938b7e';c.fillRect(0,y,s,random()*1.24);
-      c.fillStyle='#c4beb0';c.fillRect(0,y+1.25,s,.64);
-    }
-    for(let k=0;k<26541;k++){
-      c.fillStyle=['#4846424e','#ece6db6c','#62584c67','#534c4124'][k%4];
-      c.fillRect(random()*s,random()*s,1+random()*7,.68+random()*1.22);
-    }
-  });
-  const trunk=instances(T,group,new T.CylinderGeometry(.153,.223,1,12),
-    new T.MeshStandardMaterial({map:barkMap,bumpMap:barkMap,bumpScale:.008,roughness:.88}),{cast:true});
+  const trunk=instances(T,group,new T.CylinderGeometry(.153,.223,1,16),
+    new T.MeshStandardMaterial({map:scan('palm',1,6),normalMap:scan('palm-n',1,6),
+      normalScale:new T.Vector2(.67,.67),roughness:.86}),{cast:true});
   // Tile bark in height for the lower parts seen from a few centimetres away.
   const ringMap=canvasMap(T,512,c=>{
     const r=randomSource(746);c.fillStyle='#9b918a';c.fillRect(0,0,512,512);
@@ -143,7 +132,7 @@ export function palms(scene,points,colliders,layout){
   for(const [idx,[x,z,height,slim]] of points.entries()){
     const fit=crownFit(layout[idx]);
     const h=height??(6.4+2.9*rnd());
-    (slim?slimStem:trunk)(x,(h-.66)/2,z,1,h-.66,1,0,slim?0xf2f0ed:0xe2dfdb);
+    (slim?slimStem:trunk)(x,(h-.66)/2,z,1,h-.66,1,Math.sin(x*11+z)*3,slim?0xf2f0ed:0xe2dfdb);
     crown(x,h-.34,z,slim?.65:1,1.31,slim?.65:1,0,0x829651);
     for(let j=0;j<3;j++)cut(x,h-.82+.114*j,z,slim?.74:1.18,.099,slim?.74:1.18,0,j===2?0x8d7b4e:0x9e8f73);
     for(let k=0;k<18;k++){

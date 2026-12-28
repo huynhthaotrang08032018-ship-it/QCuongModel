@@ -1,8 +1,26 @@
-import {courtyardGlass} from './environment/finishes.js';
+import {courtyardGlass} from './environment/finishes.js?v=31';
 import * as T from 'three';
 import {batches,attach,map,face,disc,letter,spot,star,plank,badge,slab,pi} from './court-craft.js';
 const porcelain=0xeaf2f4,slate=0x192a31,alum=0xbdcdd0,azure=0x6790b9,sky=0x9dbde0;
 const navy='#1b4374',red='#bf2438';
+
+// Three reusable curtain profiles, mirrored by rotating the second half.
+// The folds must stay inside the 43 mm gap between glass and metal frame.
+function drape(tied){
+ const fabric=new T.PlaneGeometry(1,1,24,tied?9:1);
+ const pos=fabric.attributes.position,uv=fabric.attributes.uv;
+ const tint=[];
+ for(let k=0;k<pos.count;k++){
+  const t=uv.getX(k),v=uv.getY(k),fold=t*pi*12+.42*Math.sin(pi*v);
+  const draw=tied?1-.61*Math.exp(-Math.pow((v-.36)/.27,2)):1;
+  const brightness=.842+.141*Math.cos(fold-.83);
+  tint.push(brightness,brightness,brightness);
+  pos.setXYZ(k,t*draw,v-.5,Math.sin(fold)*.012);
+ }
+ fabric.setAttribute('color',new T.Float32BufferAttribute(tint,3));
+ fabric.computeVertexNormals();
+ return fabric;
+}
 
 // H1: west elevation in the axes of the original lobby. The doors are kept
 // open at u=0 and u=10.5. The fifth strip under the soffit is ventilation.
@@ -10,6 +28,8 @@ export function studentOffice(root,logo){
  const g=new T.Group();g.name='H1 · Sảnh phía vườn sen';root.add(g);
  const {box,ball,rod,batch,finish}=batches(g);
  const windowPane=batch(new T.BoxGeometry(),courtyardGlass(),false);
+ const fabric=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.93});
+ const drapes=[batch(drape(false),fabric,false),batch(drape(true),fabric,false)];
  // Full-height panes either side of the centre doors, and a narrow lintel.
  box(0,4.181,12.904,13.687,.51,.19,0,0x1a3038);
  for(const side of [-1,1]){
@@ -50,9 +70,8 @@ export function studentOffice(root,logo){
     box(u,y-h*.5-.078,13.039,2.54,.036,.029,0,0x63747b);
     const n=k%4===0?1:k%4===1?0:k%3===0?2:4;
     for(const s of [-1,1])if(n){
-     const w=n*.287;
-     windowPane(u+s*(1.2-w/2),y,12.857,w,h-.05,.019,0,shade);
-     for(let i=0;i<n;i++)box(u+s*(1.116-i*.28),y,12.876,.043,h-.072,.026,0,0x6b999e);
+     const tied=n<4;
+     drapes[+tied](u+s*1.201,y,12.865,tied?n*.451:1.193,h-.05,1,s===1?pi:0,shade);
     }
     for(let t=-2;t<=2;t++)box(u+t*.609,y,12.917,.041,h+.01,.055,0,0xdae3e5);
     box(u,y+.269*h,12.913,2.49,.051,.061,0,porcelain);
@@ -63,9 +82,28 @@ export function studentOffice(root,logo){
    for(let k=0;k<15;k++)box(u,15.54+.134*k,12.953,2.65,.076,.337,0,0xb9c6d0,-.245);
   }
  }
- for(const x of [-15.8,-5.5,4.42,12.02]){
-  box(x,17.816,13.13,1.11,.57,.43,0,0xece8d9);ball(x-.189,17.81,13.36,.306,.202,.03,0,0x4f5a60);
-  for(let i=1;i<=6;i++)box(x-.158,17.58+i*.066,13.39,.66,.014,.02,0,alum);
+ // Condenser housings rest on angle brackets above the sill.
+ const grille=batch(new T.TorusGeometry(1,.022,4,28),undefined,false);
+ for(const [x,y] of [[-15.8,17.816],[-5.5,17.816],[4.42,17.816],[12.02,17.816],[-8.6,4.961]]){
+  box(x,y,13.13,1.11,.57,.43,0,0xede8db);
+  for(const side of [-1,1]){
+   box(x+.346*side,y-.307,13.094,.072,.049,.555,0,0x858e90);
+   box(x+.346*side,y-.188,12.837,.072,.286,.038,0,0x858e90);
+  }
+  const fx=x-.176;
+  ball(fx,y,13.347,.256,.256,.015,0,0x283237);
+  for(let i=0;i<5;i++){
+   const a=i*2*pi/5;
+   ball(fx+.126*Math.cos(a),y+.126*Math.sin(a),13.366,.084,.118,.008,0,0x495359,0,a-.92);
+  }
+  ball(fx,y,13.381,.055,.055,.012,0,0x697579);
+  for(const r of [.098,.151,.201,.249])grille(fx,y,13.393,r,r,r,0,alum);
+  for(let i=0;i<4;i++)box(fx,y,13.401,.013,.497,.011,0,0x8b908c,0,pi*i/4);
+  for(let i=0;i<6;i++)box(x+.354,y-.156+i*.024,13.35,.235,.009,.015,0,0x858e90);
+  box(x+.335,y+.114,13.351,.228,.054,.017,0,0x758d9c);
+  box(x+.175,y,13.348,.008,.559,.008,0,alum);
+  rod(x+.603,y-.053,13.037,.024,.383,.024,0,alum);
+  for(const dy of [.13,-.24])rod(x+.565,y+dy,13.037,.024,.11,.024,0,alum,0,pi/2);
  }
  box(0,23.315,13.417,43.64,.29,1.269,0,0xcddae1);
  box(0,4.54,12.85,42.22,.14,.48,0,0x8c4341);
